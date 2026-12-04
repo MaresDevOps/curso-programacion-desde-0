@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programación desde 0 — Presentación del Curso</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --surface: #121933;
+    --surface-2: #192244;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+    --red: #fb7185;
+    --radius: 16px;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: #060913;
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Stage */
+  .deck-wrapper {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 24px 66px;
+    background:
+      radial-gradient(ellipse 80% 60% at 15% 10%, rgba(56, 189, 248, 0.12), transparent 60%),
+      radial-gradient(ellipse 70% 60% at 85% 90%, rgba(129, 140, 248, 0.14), transparent 60%),
+      #060913;
+  }
+
+  .stage {
+    position: relative;
+    width: min(1200px, 100%);
+    aspect-ratio: 16 / 9;
+    max-height: calc(100vh - 92px);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 46px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(36px) scale(0.99);
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+    z-index: 2;
+  }
+
+  .slide.prev {
+    transform: translateX(-36px) scale(0.99);
+  }
+
+  /* Decorative grid background inside slides */
+  .slide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* Header / Footer inside slide */
+  .slide-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+
+  .pill.purple { background: rgba(129, 140, 248, 0.14); color: #a5b4fc; border-color: rgba(129, 140, 248, 0.3); }
+  .pill.green { background: rgba(52, 211, 153, 0.14); color: var(--green); border-color: rgba(52, 211, 153, 0.3); }
+  .pill.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.3); }
+  .pill.pink { background: rgba(244, 114, 182, 0.14); color: var(--pink); border-color: rgba(244, 114, 182, 0.3); }
+
+  .slide-num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  h1 {
+    font-size: clamp(34px, 4.4vw, 56px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  h2 {
+    font-size: clamp(26px, 3vw, 38px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin-bottom: 10px;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: clamp(15px, 1.5vw, 19px);
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 780px;
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #f472b6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Layout helpers */
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    min-height: 0;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card.highlight {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.1), rgba(18, 25, 51, 0.95));
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+
+  .card p, .card li {
+    font-size: 14.5px;
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+
+  .card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+  .badge-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    margin-bottom: 4px;
+  }
+
+  .code-box {
+    background: #0a0f1d;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 14px;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .dots { display: flex; gap: 6px; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; }
+  .dots span:nth-child(1) { background: #ef4444; }
+  .dots span:nth-child(2) { background: #f59e0b; }
+  .dots span:nth-child(3) { background: #10b981; }
+
+  pre {
+    padding: 16px 18px;
+    overflow-x: auto;
+    color: #e2e8f0;
+  }
+
+  .kw { color: #818cf8; font-weight: 600; }
+  .fn { color: #38bdf8; }
+  .str { color: #34d399; }
+  .num { color: #fbbf24; }
+  .cmt { color: #64748b; font-style: italic; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    background: var(--surface);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  th, td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: rgba(56, 189, 248, 0.1);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  td code {
+    font-family: var(--font-mono);
+    background: rgba(148, 163, 184, 0.14);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #f8fafc;
+  }
+
+  /* Cover specific */
+  .cover-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.25fr 0.9fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  .cover-meta {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+  }
+
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    color: #cbd5e1;
+  }
+
+  .slide-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--muted);
+    padding-top: 12px;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+  }
+
+  /* Controls bar */
+  .controls {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(18, 25, 51, 0.9);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 999px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+    z-index: 50;
+  }
+
+  .ctrl-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ctrl-btn:hover { background: rgba(255,255,255,0.08); }
+  .ctrl-btn.active { background: rgba(56, 189, 248, 0.2); color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+
+  .progress-wrap {
+    width: 140px;
+    height: 6px;
+    background: rgba(148, 163, 184, 0.2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.25s ease;
+  }
+
+  .counter {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--muted);
+    min-width: 52px;
+    text-align: center;
+  }
+
+  /* Notes Drawer */
+  .notes-panel {
+    position: fixed;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(820px, 92vw);
+    background: rgba(12, 18, 36, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 14px;
+    color: #cbd5e1;
+    line-height: 1.55;
+    display: none;
+    z-index: 60;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .notes-panel.open { display: block; }
+  .notes-panel strong { color: var(--accent); display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Overview Grid */
+  .overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 9, 19, 0.94);
+    backdrop-filter: blur(10px);
+    z-index: 80;
+    display: none;
+    padding: 32px;
+    overflow-y: auto;
+  }
+  .overview.open { display: block; }
+  .overview-header {
+    max-width: 1180px;
+    margin: 0 auto 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .overview-grid {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .thumb {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .thumb:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .thumb.current { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+  .thumb-num { font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 6px; }
+  .thumb-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .thumb-sub { font-size: 12.5px; color: var(--muted); }
+
+  /* Print styles */
+  @media print {
+    html, body { overflow: visible; background: #0b1020; }
+    .controls, .notes-panel, .overview { display: none !important; }
+    .deck-wrapper { padding: 0; height: auto; display: block; }
+    .stage { width: 100%; height: auto; max-height: none; border: none; box-shadow: none; aspect-ratio: auto; }
+    .slide {
+      position: relative;
+      opacity: 1 !important;
+      transform: none !important;
+      pointer-events: auto;
+      page-break-after: always;
+      height: 100vh;
+      border-bottom: 1px solid #1e293b;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .slide { padding: 24px 22px; overflow-y: auto; }
+    .cover-layout, .grid-2, .grid-3, .grid-4, .grid-6 { grid-template-columns: 1fr; }
+    .stage { aspect-ratio: auto; height: calc(100vh - 90px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck-wrapper">
+  <div class="stage" id="stage">
+
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide active" data-title="Programación desde 0" data-sub="Portada del curso"
+      data-notes="Da la bienvenida al grupo. Explica que no necesitan experiencia previa ni matemáticas avanzadas: aprenderán a pensar de forma estructurada paso a paso.">
+      <div class="slide-top">
+        <span class="pill">Curso Introductorio • Nivel Principiante</span>
+        <span class="slide-num">01 / 14</span>
+      </div>
+
+      <div class="cover-layout">
+        <div>
+          <h1>Programación <span class="gradient-text">desde 0</span></h1>
+          <p class="subtitle" style="margin-top: 16px;">
+            De la lógica cotidiana al código real. Aprende a resolver problemas paso a paso con algoritmos, pseudocódigo y práctica interactiva.
+          </p>
+          <div class="cover-meta">
+            <div class="meta-chip"><strong style="color:var(--accent)">6</strong> Módulos prácticos</div>
+            <div class="meta-chip"><strong style="color:var(--green)">100%</strong> Desde cero</div>
+            <div class="meta-chip"><strong style="color:var(--amber)">Sin</strong> requisitos previos</div>
+          </div>
+        </div>
+
+        <div class="code-box">
+          <div class="code-header">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>mi_primer_algoritmo.psc</span>
+          </div>
+          <pre><span class="kw">INICIO</span>
+  <span class="kw">DEFINIR</span> estudiante <span class="kw">COMO</span> Texto
+  <span class="fn">ESCRIBIR</span> <span class="str">"¿Cómo te llamas?"</span>
+  <span class="fn">LEER</span> estudiante
+
+  <span class="fn">ESCRIBIR</span> <span class="str">"¡Bienvenido, "</span> + estudiante + <span class="str">"!"</span>
+  <span class="fn">ESCRIBIR</span> <span class="str">"Hoy empiezas a programar."</span>
+<span class="kw">FIN</span></pre>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Curso de Programación desde 0</span>
+        <span>Usa ← → para navegar • G vista general • N notas • F pantalla completa</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: RUTA DE APRENDIZAJE -->
+    <section class="slide" data-title="Ruta de Aprendizaje" data-sub="6 módulos progresivos"
+      data-notes="Presenta el mapa completo para que el alumno vea que cada tema construye sobre el anterior. Destaca que primero dominarán la lógica antes de preocuparse por un lenguaje específico.">
+      <div class="slide-top">
+        <span class="pill purple">Mapa del Curso</span>
+        <span class="slide-num">02 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>¿Qué aprenderás en este curso?</h2>
+          <p class="subtitle">Una ruta progresiva diseñada para construir tu lógica de programación desde las bases.</p>
+        </div>
+
+        <div class="grid-6">
+          <div class="card highlight">
+            <div class="badge-num">01</div>
+            <h3>Algoritmos y Lógica</h3>
+            <p>Cómo descomponer problemas en pasos claros, ordenados y sin ambigüedad.</p>
+          </div>
+          <div class="card">
+            <div class="badge-num" style="color:#a5b4fc;background:rgba(129,140,248,0.16);border-color:rgba(129,140,248,0.3)">02</div>
+            <h3>Pseudocódigo</h3>
+            <p>Escribir soluciones en español estructurado antes de pasar a un lenguaje real.</p>
+          </div>
+          <div class="card">
+            <div class="badge-num" style="color:var(--green);background:rgba(52,211,153,0.16);border-color:rgba(52,211,153,0.3)">03</div>
+            <h3>Variables y Datos</h3>
+            <p>Guardar información en memoria, tipos de datos y operaciones básicas.</p>
+          </div>
+          <div class="card">
+            <div class="badge-num" style="color:var(--amber);background:rgba(251,191,36,0.16);border-color:rgba(251,191,36,0.3)">04</div>
+            <h3>Condicionales</h3>
+            <p>Tomar decisiones inteligentes dentro de un programa con SI / SINO.</p>
+          </div>
+          <div class="card">
+            <div class="badge-num" style="color:var(--pink);background:rgba(244,114,182,0.16);border-color:rgba(244,114,182,0.3)">05</div>
+            <h3>Ciclos / Bucles</h3>
+            <p>Automatizar tareas repetitivas con estructuras PARA y MIENTRAS.</p>
+          </div>
+          <div class="card">
+            <div class="badge-num" style="color:var(--red);background:rgba(251,113,133,0.16);border-color:rgba(251,113,133,0.3)">06</div>
+            <h3>Funciones y Salto a Código</h3>
+            <p>Organizar código reutilizable y traducirlo a Python o JavaScript.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 0 • Introducción</span>
+        <span>Cada módulo incluye práctica guiada en la plataforma</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: QUÉ ES PROGRAMAR -->
+    <section class="slide" data-title="¿Qué es programar?" data-sub="Mitos vs Realidad"
+      data-notes="Rompe el miedo inicial. Pregunta a los alumnos qué creen que es programar y contrasta los mitos más comunes con la realidad.">
+      <div class="slide-top">
+        <span class="pill">Mentalidad de Programador</span>
+        <span class="slide-num">03 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>¿Qué es programar realmente?</h2>
+          <p class="subtitle">Programar no es memorizar comandos raros: es <strong>dar instrucciones precisas</strong> a una computadora para resolver un problema.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="border-color: rgba(251, 113, 133, 0.35);">
+            <h3 style="color: var(--red);">Mitos comunes</h3>
+            <ul>
+              <li>"Necesito ser un genio en matemáticas."</li>
+              <li>"Tengo que memorizar todo el código de memoria."</li>
+              <li>"Si me sale un error, es que no sirvo para esto."</li>
+              <li>"Lo primero es elegir el lenguaje más difícil."</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-color: rgba(52, 211, 153, 0.35);">
+            <h3 style="color: var(--green);">La realidad</h3>
+            <ul>
+              <li>Lo esencial es la <strong>lógica cotidiana</strong> y la constancia.</li>
+              <li>Los programadores consultan documentación todos los días.</li>
+              <li>Los errores son pistas que te ayudan a mejorar tu solución.</li>
+              <li>Si dominas la lógica, puedes aprender <strong>cualquier lenguaje</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 0 • Introducción</span>
+        <span>Pensar primero, escribir código después</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: MÓDULO 1 - ALGORITMOS -->
+    <section class="slide" data-title="Módulo 1: Algoritmos" data-sub="Definición y propiedades"
+      data-notes="Explica que todos usamos algoritmos a diario: recetas de cocina, instrucciones para llegar a un lugar, armar un mueble. Enfatiza las 4 propiedades.">
+      <div class="slide-top">
+        <span class="pill">Módulo 1 • Algoritmos</span>
+        <span class="slide-num">04 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>¿Qué es un Algoritmo?</h2>
+          <p class="subtitle">Es una <strong>secuencia ordenada y finita de pasos</strong> que permite resolver un problema o realizar una tarea.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card highlight">
+            <h3 style="color:var(--accent)">1. Preciso</h3>
+            <p>Cada paso indica exactamente qué hacer, sin dejar lugar a dudas.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:#a5b4fc">2. Definido</h3>
+            <p>Si lo ejecutas dos veces con los mismos datos, da el mismo resultado.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:var(--green)">3. Finito</h3>
+            <p>Debe tener un inicio y un final claro; no puede quedarse girando para siempre.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:var(--amber)">4. Ordenado</h3>
+            <p>El orden importa: no puedes ponerte los zapatos antes que los calcetines.</p>
+          </div>
+        </div>
+
+        <div class="card" style="flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 24px;">
+          <div style="font-weight:700; color:var(--accent);">Modelo universal de todo algoritmo:</div>
+          <div style="display:flex; align-items:center; gap:14px; font-family:var(--font-mono); font-size:14px;">
+            <span class="pill">ENTRADA (Datos)</span>
+            <span style="color:var(--muted)">→</span>
+            <span class="pill purple">PROCESO (Pasos)</span>
+            <span style="color:var(--muted)">→</span>
+            <span class="pill green">SALIDA (Resultado)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 1 • Algoritmos</span>
+        <span>Todo software del mundo sigue Entrada → Proceso → Salida</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: EJEMPLO DE ALGORITMO COTIDIANO -->
+    <section class="slide" data-title="Ejemplo de Algoritmo" data-sub="Entrada → Proceso → Salida"
+      data-notes="Recorre este ejemplo con la clase. Pregunta qué pasaría si omitimos un paso o invertimos el orden (por ejemplo, servir antes de calentar el agua).">
+      <div class="slide-top">
+        <span class="pill">Módulo 1 • Algoritmos</span>
+        <span class="slide-num">05 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Ejemplo: Calcular el área de un triángulo</h2>
+          <p class="subtitle">Cómo transformamos un problema real en pasos que una computadora entiende.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="color:var(--accent)">Pasos en lenguaje natural</h3>
+            <ol style="padding-left:20px; display:flex; flex-direction:column; gap:10px; color:#cbd5e1; font-size:15px; margin-top:4px;">
+              <li><strong>Inicio</strong> del algoritmo.</li>
+              <li>Solicitar al usuario la <strong>base</strong> del triángulo.</li>
+              <li>Solicitar al usuario la <strong>altura</strong> del triángulo.</li>
+              <li>Calcular: <code>area = (base × altura) / 2</code>.</li>
+              <li>Mostrar el resultado de <strong>area</strong> en pantalla.</li>
+              <li><strong>Fin</strong> del algoritmo.</li>
+            </ol>
+          </div>
+
+          <div class="card" style="justify-content:center; align-items:center;">
+            <svg viewBox="0 0 420 260" width="100%" style="max-width:420px;">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                </marker>
+              </defs>
+              <!-- Entrada -->
+              <rect x="20" y="20" width="380" height="58" rx="12" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="40" y="44" fill="#38bdf8" font-size="12" font-weight="700" font-family="Inter, sans-serif">ENTRADA</text>
+              <text x="40" y="65" fill="#f1f5f9" font-size="15" font-family="JetBrains Mono, monospace">base = 10,  altura = 6</text>
+
+              <line x1="210" y1="78" x2="210" y2="102" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+              <!-- Proceso -->
+              <rect x="20" y="106" width="380" height="58" rx="12" fill="rgba(129,140,248,0.14)" stroke="#818cf8" stroke-width="1.5"/>
+              <text x="40" y="130" fill="#a5b4fc" font-size="12" font-weight="700" font-family="Inter, sans-serif">PROCESO</text>
+              <text x="40" y="151" fill="#f1f5f9" font-size="15" font-family="JetBrains Mono, monospace">area = (10 * 6) / 2  →  30</text>
+
+              <line x1="210" y1="164" x2="210" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+              <!-- Salida -->
+              <rect x="20" y="192" width="380" height="58" rx="12" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="40" y="216" fill="#34d399" font-size="12" font-weight="700" font-family="Inter, sans-serif">SALIDA</text>
+              <text x="40" y="237" fill="#f1f5f9" font-size="15" font-family="JetBrains Mono, monospace">"El área es: 30"</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 1 • Algoritmos</span>
+        <span>Tip: siempre identifica primero qué datos entran y qué resultado esperas</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: DIAGRAMAS DE FLUJO -->
+    <section class="slide" data-title="Diagramas de Flujo" data-sub="Representación visual de algoritmos"
+      data-notes="Muestra los 4 símbolos esenciales. No hace falta memorizar decenas de figuras: con óvalo, paralelogramo, rectángulo y rombo se representa el 95% de los algoritmos iniciales.">
+      <div class="slide-top">
+        <span class="pill">Módulo 1 • Algoritmos</span>
+        <span class="slide-num">06 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Diagramas de Flujo</h2>
+          <p class="subtitle">Dibujar el recorrido de un algoritmo nos ayuda a detectar errores lógicos antes de escribir una sola línea.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card" style="align-items:center; text-align:center;">
+            <svg viewBox="0 0 140 60" width="120" height="54">
+              <rect x="10" y="10" width="120" height="40" rx="20" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="2"/>
+              <text x="70" y="35" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700">Inicio / Fin</text>
+            </svg>
+            <h3>Terminal</h3>
+            <p>Marca dónde comienza y dónde termina el flujo.</p>
+          </div>
+
+          <div class="card" style="align-items:center; text-align:center;">
+            <svg viewBox="0 0 140 60" width="120" height="54">
+              <polygon points="24,10 130,10 116,50 10,50" fill="rgba(52,211,153,0.16)" stroke="#34d399" stroke-width="2"/>
+              <text x="70" y="35" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Leer / Escribir</text>
+            </svg>
+            <h3>Entrada / Salida</h3>
+            <p>Recibe datos del usuario o muestra resultados.</p>
+          </div>
+
+          <div class="card" style="align-items:center; text-align:center;">
+            <svg viewBox="0 0 140 60" width="120" height="54">
+              <rect x="12" y="10" width="116" height="40" rx="6" fill="rgba(129,140,248,0.16)" stroke="#818cf8" stroke-width="2"/>
+              <text x="70" y="35" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700">Proceso</text>
+            </svg>
+            <h3>Proceso</h3>
+            <p>Operaciones, cálculos o asignación de valores.</p>
+          </div>
+
+          <div class="card" style="align-items:center; text-align:center;">
+            <svg viewBox="0 0 140 60" width="120" height="54">
+              <polygon points="70,4 132,30 70,56 8,30" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="2"/>
+              <text x="70" y="34" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">¿Condición?</text>
+            </svg>
+            <h3>Decisión</h3>
+            <p>Evalúa Sí / No y divide el camino en dos rutas.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 1 • Algoritmos</span>
+        <span>Con estos 4 símbolos puedes modelar casi cualquier algoritmo</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: MÓDULO 2 - PSEUDOCÓDIGO -->
+    <section class="slide" data-title="Módulo 2: Pseudocódigo" data-sub="El puente entre el español y el código"
+      data-notes="Explica por qué usamos pseudocódigo: elimina la fricción de puntos y comas, llaves o inglés, permitiendo concentrarse 100% en la lógica.">
+      <div class="slide-top">
+        <span class="pill purple">Módulo 2 • Pseudocódigo</span>
+        <span class="slide-num">07 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>¿Qué es el Pseudocódigo?</h2>
+          <p class="subtitle">Es un <strong>lenguaje intermedio en español</strong> que imita la estructura del código real sin preocuparte por reglas estrictas de sintaxis.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="color:#a5b4fc">Palabras clave esenciales</h3>
+            <table>
+              <thead>
+                <tr><th>Instrucción</th><th>¿Para qué sirve?</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>INICIO / FIN</code></td><td>Delimitan el algoritmo</td></tr>
+                <tr><td><code>DEFINIR x</code></td><td>Declara una variable</td></tr>
+                <tr><td><code>LEER x</code></td><td>Pide un dato al usuario</td></tr>
+                <tr><td><code>ESCRIBIR ...</code></td><td>Muestra texto o resultados</td></tr>
+                <tr><td><code>x &lt;- valor</code></td><td>Guarda un valor en <code>x</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-box">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>area_triangulo.psc</span>
+            </div>
+            <pre><span class="kw">INICIO</span>
+  <span class="cmt">// 1. Pedir datos de entrada</span>
+  <span class="fn">ESCRIBIR</span> <span class="str">"Ingresa la base:"</span>
+  <span class="fn">LEER</span> base
+
+  <span class="fn">ESCRIBIR</span> <span class="str">"Ingresa la altura:"</span>
+  <span class="fn">LEER</span> altura
+
+  <span class="cmt">// 2. Procesar</span>
+  area <span class="kw">&lt;-</span> (base * altura) / <span class="num">2</span>
+
+  <span class="cmt">// 3. Mostrar salida</span>
+  <span class="fn">ESCRIBIR</span> <span class="str">"El área es: "</span>, area
+<span class="kw">FIN</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 2 • Pseudocódigo</span>
+        <span>En la plataforma podrás escribir y ejecutar este mismo pseudocódigo en vivo</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: EJEMPLO COMPLETO PSEUDOCÓDIGO -->
+    <section class="slide" data-title="Pseudocódigo en Acción" data-sub="Promedio de calificaciones"
+      data-notes="Recorre línea por línea este ejemplo con valores concretos (ej: 8, 9, 7 -> promedio 8 -> Aprobado) para mostrar el trazado o 'prueba de escritorio'.">
+      <div class="slide-top">
+        <span class="pill purple">Módulo 2 • Pseudocódigo</span>
+        <span class="slide-num">08 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Prueba de escritorio: Promedio escolar</h2>
+          <p class="subtitle">Simular el algoritmo a mano ("prueba de escritorio") te permite verificar que funciona correctamente.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-box">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>promedio.psc</span>
+            </div>
+            <pre><span class="kw">INICIO</span>
+  <span class="fn">LEER</span> nota1
+  <span class="fn">LEER</span> nota2
+  <span class="fn">LEER</span> nota3
+
+  promedio <span class="kw">&lt;-</span> (nota1 + nota2 + nota3) / <span class="num">3</span>
+  <span class="fn">ESCRIBIR</span> <span class="str">"Promedio: "</span>, promedio
+
+  <span class="kw">SI</span> promedio &gt;= <span class="num">6</span> <span class="kw">ENTONCES</span>
+    <span class="fn">ESCRIBIR</span> <span class="str">"Estado: Aprobado"</span>
+  <span class="kw">SINO</span>
+    <span class="fn">ESCRIBIR</span> <span class="str">"Estado: Reprobado"</span>
+  <span class="kw">FINSI</span>
+<span class="kw">FIN</span></pre>
+          </div>
+
+          <div class="card">
+            <h3 style="color:var(--green)">Trazado paso a paso</h3>
+            <table>
+              <thead>
+                <tr><th>Variable</th><th>Valor</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>nota1</code></td><td><code>8</code></td></tr>
+                <tr><td><code>nota2</code></td><td><code>9</code></td></tr>
+                <tr><td><code>nota3</code></td><td><code>7</code></td></tr>
+                <tr><td><code>promedio</code></td><td><code>(8+9+7)/3 = 8</code></td></tr>
+                <tr><td><code>8 &gt;= 6</code></td><td><strong style="color:var(--green)">Verdadero → "Aprobado"</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 2 • Pseudocódigo</span>
+        <span>Hacer pruebas de escritorio es el secreto para entender cualquier programa</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: MÓDULO 3 - VARIABLES Y TIPOS DE DATOS -->
+    <section class="slide" data-title="Módulo 3: Variables y Tipos" data-sub="Cajas con etiqueta en memoria"
+      data-notes="Usa la analogía de cajas con etiquetas: el nombre es la etiqueta, el contenido es el valor, y el tipo de dato define qué clase de cosas caben en la caja.">
+      <div class="slide-top">
+        <span class="pill green">Módulo 3 • Variables y Datos</span>
+        <span class="slide-num">09 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Variables y Tipos de Datos</h2>
+          <p class="subtitle">Una <strong>variable</strong> es como una caja con etiqueta en la memoria donde guardas un valor que puede cambiar.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="pill" style="align-self:flex-start">Entero</span>
+            <div style="font-family:var(--font-mono); font-size:24px; color:var(--accent); font-weight:800; margin:6px 0;">25</div>
+            <p>Números sin decimales: edades, contadores, puntos.</p>
+          </div>
+          <div class="card">
+            <span class="pill purple" style="align-self:flex-start">Real</span>
+            <div style="font-family:var(--font-mono); font-size:24px; color:#a5b4fc; font-weight:800; margin:6px 0;">19.99</div>
+            <p>Números con decimales: precios, promedios, peso.</p>
+          </div>
+          <div class="card">
+            <span class="pill green" style="align-self:flex-start">Texto</span>
+            <div style="font-family:var(--font-mono); font-size:22px; color:var(--green); font-weight:800; margin:6px 0;">"Ana"</div>
+            <p>Cadenas de caracteres entre comillas: nombres, mensajes.</p>
+          </div>
+          <div class="card">
+            <span class="pill amber" style="align-self:flex-start">Booleano</span>
+            <div style="font-family:var(--font-mono); font-size:20px; color:var(--amber); font-weight:800; margin:6px 0;">VERDADERO</div>
+            <p>Solo dos valores posibles: verdadero o falso (sí / no).</p>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 14px 20px;">
+          <p><strong>Operadores clave:</strong> Aritméticos (<code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>MOD</code>) • Relacionales (<code>==</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code>) • Lógicos (<code>Y</code> <code>O</code> <code>NO</code>)</p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 3 • Variables y Tipos de Datos</span>
+        <span>Buenas prácticas: usa nombres claros como precioTotal en lugar de x1</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: MÓDULO 4 - CONDICIONALES -->
+    <section class="slide" data-title="Módulo 4: Condicionales" data-sub="Decisiones con SI / SINO"
+      data-notes="Conecta los condicionales con decisiones diarias: 'Si llueve, llevo paraguas; si no, llevo gafas de sol'. Explica también condiciones compuestas con Y / O.">
+      <div class="slide-top">
+        <span class="pill amber">Módulo 4 • Condicionales</span>
+        <span class="slide-num">10 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Estructuras Condicionales (SI / SINO)</h2>
+          <p class="subtitle">Permiten que tu programa elija qué camino tomar según una condición verdadera o falsa.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-box">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>acceso_evento.psc</span>
+            </div>
+            <pre><span class="kw">INICIO</span>
+  <span class="fn">LEER</span> edad
+
+  <span class="kw">SI</span> edad &gt;= <span class="num">18</span> <span class="kw">ENTONCES</span>
+    <span class="fn">ESCRIBIR</span> <span class="str">"Acceso permitido"</span>
+  <span class="kw">SINO</span>
+    <span class="fn">ESCRIBIR</span> <span class="str">"Acceso denegado"</span>
+  <span class="kw">FINSI</span>
+<span class="kw">FIN</span></pre>
+          </div>
+
+          <div class="card" style="justify-content:center; align-items:center;">
+            <svg viewBox="0 0 380 230" width="100%" style="max-width:380px;">
+              <!-- Diamond -->
+              <polygon points="190,15 280,68 190,121 100,68" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="2"/>
+              <text x="190" y="73" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">edad &gt;= 18 ?</text>
+
+              <!-- True branch -->
+              <path d="M 100 68 L 65 68 L 65 155" fill="none" stroke="#34d399" stroke-width="2"/>
+              <text x="58" y="58" fill="#34d399" font-size="12" font-weight="700">SÍ</text>
+              <rect x="10" y="158" width="145" height="48" rx="10" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="82" y="187" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600">Acceso permitido</text>
+
+              <!-- False branch -->
+              <path d="M 280 68 L 315 68 L 315 155" fill="none" stroke="#fb7185" stroke-width="2"/>
+              <text x="305" y="58" fill="#fb7185" font-size="12" font-weight="700">NO</text>
+              <rect x="225" y="158" width="145" height="48" rx="10" fill="rgba(251,113,133,0.14)" stroke="#fb7185" stroke-width="1.5"/>
+              <text x="297" y="187" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600">Acceso denegado</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 4 • Condicionales</span>
+        <span>También puedes encadenar condiciones con SINO SI para 3 o más casos</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: MÓDULO 5 - CICLOS / BUCLES -->
+    <section class="slide" data-title="Módulo 5: Ciclos / Bucles" data-sub="PARA y MIENTRAS"
+      data-notes="Explica que las computadoras brillan repitiendo tareas miles de veces sin cansarse. Contrasta PARA (sabemos cuántas veces) vs MIENTRAS (depende de una condición).">
+      <div class="slide-top">
+        <span class="pill pink">Módulo 5 • Ciclos / Bucles</span>
+        <span class="slide-num">11 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Ciclos: Automatizar lo Repetitivo</h2>
+          <p class="subtitle">En vez de copiar y pegar 100 veces la misma instrucción, usamos un <strong>ciclo</strong>.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-box">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>Ciclo PARA (sabes cuántas vueltas)</span>
+            </div>
+            <pre><span class="cmt">// Tabla del 5 (del 1 al 10)</span>
+<span class="kw">PARA</span> i <span class="kw">&lt;-</span> <span class="num">1</span> <span class="kw">HASTA</span> <span class="num">10</span> <span class="kw">HACER</span>
+  <span class="fn">ESCRIBIR</span> <span class="str">"5 x "</span>, i, <span class="str">" = "</span>, <span class="num">5</span> * i
+<span class="kw">FINPARA</span></pre>
+          </div>
+
+          <div class="code-box">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>Ciclo MIENTRAS (mientras sea verdad)</span>
+            </div>
+            <pre><span class="cmt">// Cuenta regresiva</span>
+n <span class="kw">&lt;-</span> <span class="num">5</span>
+<span class="kw">MIENTRAS</span> n &gt; <span class="num">0</span> <span class="kw">HACER</span>
+  <span class="fn">ESCRIBIR</span> n
+  n <span class="kw">&lt;-</span> n - <span class="num">1</span>
+<span class="kw">FINMIENTRAS</span></pre>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px 20px; border-color: rgba(244, 114, 182, 0.35);">
+          <p><strong style="color:var(--pink)">¡Cuidado con el ciclo infinito!</strong> En un ciclo <code>MIENTRAS</code>, asegúrate siempre de actualizar la variable de control para que eventualmente la condición sea falsa.</p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 5 • Ciclos / Bucles</span>
+        <span>PARA = número conocido de repeticiones • MIENTRAS = condición dinámica</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: MÓDULO 6 - FUNCIONES -->
+    <section class="slide" data-title="Módulo 6: Funciones" data-sub="Divide y vencerás"
+      data-notes="Explica la idea de modularidad: igual que un coche tiene piezas independientes (motor, frenos, ruedas), un programa grande se divide en funciones pequeñas y fáciles de probar.">
+      <div class="slide-top">
+        <span class="pill green">Módulo 6 • Funciones</span>
+        <span class="slide-num">12 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Funciones: Divide y Vencerás</h2>
+          <p class="subtitle">Una <strong>función</strong> agrupa un bloque de instrucciones con un nombre para reutilizarlo cuantas veces quieras.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="color:var(--green)">¿Por qué usar funciones?</h3>
+            <ul>
+              <li><strong>Reutilización:</strong> escribes la lógica una sola vez y la llamas desde cualquier parte.</li>
+              <li><strong>Claridad:</strong> tu programa principal se lee como un índice limpio.</li>
+              <li><strong>Mantenimiento:</strong> si hay que corregir una fórmula, solo la cambias en un lugar.</li>
+            </ul>
+          </div>
+
+          <div class="code-box">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>funcion_descuento.psc</span>
+            </div>
+            <pre><span class="kw">FUNCION</span> calcularPrecioFinal(precio, desc)
+  <span class="kw">RETORNAR</span> precio - (precio * desc / <span class="num">100</span>)
+<span class="kw">FINFUNCION</span>
+
+<span class="kw">INICIO</span>
+  total <span class="kw">&lt;-</span> <span class="fn">calcularPrecioFinal</span>(<span class="num">500</span>, <span class="num">20</span>)
+  <span class="fn">ESCRIBIR</span> <span class="str">"Total a pagar: $"</span>, total
+<span class="kw">FIN</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Módulo 6 • Funciones y Pensamiento Modular</span>
+        <span>Parámetros = entradas de la función • RETORNAR = salida de la función</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: DE PSEUDOCÓDIGO A CÓDIGO REAL -->
+    <section class="slide" data-title="Del Pseudocódigo al Código Real" data-sub="Pseudocódigo vs Python vs JavaScript"
+      data-notes="Esta diapositiva genera un momento 'ajá': los alumnos ven que si entendieron el pseudocódigo, ya pueden leer Python y JavaScript casi sin esfuerzo.">
+      <div class="slide-top">
+        <span class="pill">El Salto a Lenguajes Reales</span>
+        <span class="slide-num">13 / 14</span>
+      </div>
+
+      <div class="body">
+        <div>
+          <h2>Misma lógica, distintos lenguajes</h2>
+          <p class="subtitle">Cuando dominas el pseudocódigo, aprender Python, JavaScript o Java es solo cambiar el vocabulario.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="code-box">
+            <div class="code-header">
+              <span style="color:#a5b4fc; font-weight:700;">Pseudocódigo</span>
+            </div>
+            <pre><span class="kw">PARA</span> i <span class="kw">&lt;-</span> <span class="num">1</span> <span class="kw">HASTA</span> <span class="num">5</span> <span class="kw">HACER</span>
+  <span class="kw">SI</span> i <span class="kw">MOD</span> <span class="num">2</span> == <span class="num">0</span> <span class="kw">ENTONCES</span>
+    <span class="fn">ESCRIBIR</span> i, <span class="str">" es par"</span>
+  <span class="kw">FINSI</span>
+<span class="kw">FINPARA</span></pre>
+          </div>
+
+          <div class="code-box">
+            <div class="code-header">
+              <span style="color:var(--green); font-weight:700;">Python</span>
+            </div>
+            <pre><span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">6</span>):
+  <span class="kw">if</span> i % <span class="num">2</span> == <span class="num">0</span>:
+    <span class="fn">print</span>(i, <span class="str">"es par"</span>)</pre>
+          </div>
+
+          <div class="code-box">
+            <div class="code-header">
+              <span style="color:var(--amber); font-weight:700;">JavaScript</span>
+            </div>
+            <pre><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">1</span>; i &lt;= <span class="num">5</span>; i++) {
+  <span class="kw">if</span> (i % <span class="num">2</span> === <span class="num">0</span>) {
+    <span class="fn">console.log</span>(i, <span class="str">"es par"</span>);
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>La lógica es para siempre; la sintaxis se aprende en días</span>
+        <span>Python • JavaScript • C# • Java</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: CIERRE Y PRÁCTICA -->
+    <section class="slide" data-title="¡Hora de Practicar!" data-sub="Siguiente paso en la plataforma"
+      data-notes="Cierra motivando al grupo e invítalos a abrir la plataforma de práctica web para completar los ejercicios del Módulo 1 (Algoritmos) y Módulo 2 (Pseudocódigo).">
+      <div class="slide-top">
+        <span class="pill green">¡Manos a la Obra!</span>
+        <span class="slide-num">14 / 14</span>
+      </div>
+
+      <div class="body" style="align-items:center; text-align:center;">
+        <h1 style="max-width:780px;">A programar se aprende <span class="gradient-text">programando</span></h1>
+        <p class="subtitle" style="margin: 0 auto;">
+          Abre la plataforma de práctica y completa los módulos a tu ritmo: ordena algoritmos, escribe pseudocódigo en vivo y valida tus soluciones al instante.
+        </p>
+
+        <div class="grid-3" style="width:100%; margin-top: 10px; text-align:left;">
+          <div class="card highlight">
+            <h3 style="color:var(--accent)">1. Practica 20 min al día</h3>
+            <p>La constancia diaria vale más que estudiar 5 horas solo un domingo.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:var(--green)">2. No temas equivocarte</h3>
+            <p>Cada error que corriges fortalece tu capacidad de análisis.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:var(--amber)">3. Explica tu solución</h3>
+            <p>Si puedes explicarle tu algoritmo a alguien más, ya lo dominaste.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Curso de Programación desde 0</span>
+        <span>¿Preguntas? ¡Vamos a la plataforma de práctica!</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Presenter Notes -->
+<div class="notes-panel" id="notesPanel">
+  <strong>Notas del instructor</strong>
+  <span id="notesText"></span>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="ctrl-btn" id="prevBtn" title="Anterior (←)">←</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="counter" id="counter">1 / 14</span>
+  <button class="ctrl-btn" id="nextBtn" title="Siguiente (→)">→</button>
+  <button class="ctrl-btn" id="notesBtn" title="Notas del instructor (N)">Notas</button>
+  <button class="ctrl-btn" id="gridBtn" title="Vista general (G)">Índice</button>
+  <button class="ctrl-btn" id="fsBtn" title="Pantalla completa (F)">⛶</button>
+</div>
+
+<!-- Slide Overview -->
+<div class="overview" id="overview">
+  <div class="overview-header">
+    <h2>Índice de diapositivas</h2>
+    <button class="ctrl-btn active" id="closeOverview">Cerrar (Esc)</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const notesPanel = document.getElementById('notesPanel');
+  const notesText = document.getElementById('notesText');
+  const notesBtn = document.getElementById('notesBtn');
+  const overview = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+  let current = 0;
+
+  function renderOverview() {
+    overviewGrid.innerHTML = slides.map((s, idx) => `
+      <div class="thumb ${idx === current ? 'current' : ''}" data-idx="${idx}">
+        <div class="thumb-num">${String(idx + 1).padStart(2, '0')} / ${slides.length}</div>
+        <div class="thumb-title">${s.dataset.title || 'Diapositiva ' + (idx + 1)}</div>
+        <div class="thumb-sub">${s.dataset.sub || ''}</div>
+      </div>
+    `).join('');
+    overviewGrid.querySelectorAll('.thumb').forEach(el => {
+      el.addEventListener('click', () => {
+        goTo(Number(el.dataset.idx));
+        overview.classList.remove('open');
+      });
+    });
+  }
+
+  function goTo(index) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === current);
+      s.classList.toggle('prev', i < current);
+    });
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    notesText.textContent = slides[current].dataset.notes || 'Sin notas para esta diapositiva.';
+    renderOverview();
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => goTo(current + 1));
+  notesBtn.addEventListener('click', () => {
+    notesPanel.classList.toggle('open');
+    notesBtn.classList.toggle('active', notesPanel.classList.contains('open'));
+  });
+  document.getElementById('gridBtn').addEventListener('click', () => overview.classList.toggle('open'));
+  document.getElementById('closeOverview').addEventListener('click', () => overview.classList.remove('open'));
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault(); goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); goTo(current - 1);
+    } else if (e.key.toLowerCase() === 'n') {
+      notesPanel.classList.toggle('open');
+      notesBtn.classList.toggle('active', notesPanel.classList.contains('open'));
+    } else if (e.key.toLowerCase() === 'g') {
+      overview.classList.toggle('open');
+    } else if (e.key.toLowerCase() === 'f') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    } else if (e.key === 'Escape') {
+      overview.classList.remove('open');
+    }
+  });
+
+  // Touch swipe support
+  let touchX = 0;
+  document.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) goTo(current + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  goTo(0);
+</script>
+</body>
+</html>
