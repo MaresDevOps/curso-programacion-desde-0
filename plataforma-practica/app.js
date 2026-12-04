@@ -241,12 +241,14 @@
 
             <div class="demo-box">
               <small>Acceso rápido de demostración (1 clic):</small>
-              <div class="role-grid">
-                <button class="btn sm" id="demoStudent" style="justify-content:center;">Estudiante (Emiliano)</button>
-                <button class="btn sm" id="demoTeacher" style="justify-content:center;">Profesor (Jorge)</button>
+              <div class="role-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <button class="btn sm" id="demoStudent" style="justify-content:center;">Emiliano</button>
+                <button class="btn sm" id="demoXimena" style="justify-content:center;">Ximena</button>
+                <button class="btn sm" id="demoTeacher" style="justify-content:center;">Profesor</button>
               </div>
               <small style="opacity:0.8;">
-                Estudiante: <code>emiliano@codezero.edu</code> / <code>alumno123</code><br>
+                Emiliano: <code>emiliano@codezero.edu</code> / <code>alumno123</code><br>
+                Ximena: <code>ximena@codezero.edu</code> / <code>ximena123</code><br>
                 Profesor: <code>profesor@codezero.edu</code> / <code>profe123</code>
               </small>
             </div>
@@ -295,6 +297,16 @@
     document.getElementById('demoStudent').addEventListener('click', async () => {
       try {
         await Store.login({ email: 'emiliano@codezero.edu', password: 'alumno123' });
+        await hydrateSession();
+      } catch (err) {
+        state.authError = err.message;
+        renderAuth();
+      }
+    });
+
+    document.getElementById('demoXimena').addEventListener('click', async () => {
+      try {
+        await Store.login({ email: 'ximena@codezero.edu', password: 'ximena123' });
         await hydrateSession();
       } catch (err) {
         state.authError = err.message;
