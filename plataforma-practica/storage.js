@@ -10,7 +10,40 @@
   const TOKEN_KEY = 'codezero_auth_token_v3';
   const LOCAL_DB_KEY = 'codezero_static_db_v3';
 
-  let mode = 'checking'; // 'api' | 'local'
+  let mode = 'checking'; // 'supabase' | 'api' | 'local'
+
+  function getSupabaseConfig() {
+    const cfg = global.CODEZERO_SUPABASE || {};
+    const url = (cfg.url || '').trim().replace(/\/+$/, '');
+    const anonKey = (cfg.anonKey || '').trim();
+    return url && anonKey ? { url, anonKey } : null;
+  }
+
+  async function supabaseRpc(fnName, params = {}) {
+    const cfg = getSupabaseConfig();
+    if (!cfg) throw new Error('Supabase no está configurado.');
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${cfg.anonKey}`,
+      },
+      body: JSON.stringify(params),
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (_) {
+      data = null;
+    }
+    if (!res.ok) {
+      const msg = (data && (data.message || data.error || data.hint)) || `Error de base de datos (${res.status})`;
+      throw new Error(msg);
+    }
+    return data;
+  }
 
   function nowStr() {
     const d = new Date();
@@ -116,6 +149,10 @@
 
   async function detectMode() {
     if (mode !== 'checking') return mode;
+    if (getSupabaseConfig()) {
+      mode = 'supabase';
+      return mode;
+    }
     if (location.protocol === 'file:' || location.hostname.endsWith('github.io')) {
       mode = 'local';
       return mode;
@@ -160,6 +197,16 @@
 
     async register({ name, email, password, role }) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        const res = await supabaseRpc('cz_register', {
+          p_name: name,
+          p_email: email,
+          p_password: password,
+          p_role: role === 'teacher' ? 'teacher' : 'student',
+        });
+        setToken(res.token);
+        return res;
+      }
       if (m === 'api') {
         const res = await apiFetch('/api/register', {
           method: 'POST',
@@ -194,6 +241,14 @@
 
     async login({ email, password }) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        const res = await supabaseRpc('cz_login', {
+          p_email: email,
+          p_password: password,
+        });
+        setToken(res.token);
+        return res;
+      }
       if (m === 'api') {
         const res = await apiFetch('/api/login', {
           method: 'POST',
@@ -215,7 +270,11 @@
 
     async logout() {
       const m = await detectMode();
-      if (m === 'api') {
+      if (m === 'supabase') {
+        try {
+          if (getToken()) await supabaseRpc('cz_logout', { p_token: getToken() });
+        } catch (_) {}
+      } else if (m === 'api') {
         try {
           await apiFetch('/api/logout', { method: 'POST' });
         } catch (_) {}
@@ -230,6 +289,19 @@
     async me() {
       if (!getToken()) return null;
       const m = await detectMode();
+      if (m === 'supabase') {
+        try {
+          const data = await supabaseRpc('cz_me', { p_token: getToken() });
+          if (!data || !data.user) {
+            setToken('');
+            return null;
+          }
+          return data;
+        } catch (_) {
+          setToken('');
+          return null;
+        }
+      }
       if (m === 'api') {
         try {
           return await apiFetch('/api/me');
@@ -253,6 +325,23 @@
 
     async getCustomExercises() {
       const m = await detectMode();
+      if (m === 'supabase') {
+        const rows = (await supabaseRpc('cz_get_custom_exercises', {})) || [];
+        return rows.map((r) => ({
+          id: r.id,
+          moduleId: r.module_id,
+          type: 'code',
+          isCustom: true,
+          title: r.title,
+          prompt: r.prompt,
+          sampleInput: r.sample_input,
+          starterCode: r.starter_code,
+          hint: r.hint,
+          solution: r.solution,
+          tests: JSON.parse(r.tests_json || '[]'),
+          xp: r.xp,
+        }));
+      }
       if (m === 'api') {
         const res = await apiFetch('/api/custom-exercises');
         return res.exercises || [];
@@ -276,6 +365,18 @@
 
     async saveSubmission(payload) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_save_submission', {
+          p_token: getToken(),
+          p_exercise_id: payload.exercise_id,
+          p_module_id: payload.module_id,
+          p_exercise_title: payload.exercise_title,
+          p_code: payload.code || '',
+          p_passed: payload.passed ? 1 : 0,
+          p_score_text: payload.score_text || '',
+          p_xp_awarded: payload.passed ? Number(payload.xp_awarded || 0) : 0,
+        });
+      }
       if (m === 'api') {
         return apiFetch('/api/submissions', { method: 'POST', body: JSON.stringify(payload) });
       }
@@ -312,6 +413,17 @@
 
     async saveDiagram(payload) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_save_diagram', {
+          p_token: getToken(),
+          p_id: payload.id ? Number(payload.id) : null,
+          p_title: payload.title || 'Mi diagrama',
+          p_nodes_json: JSON.stringify(payload.nodes || []),
+          p_edges_json: JSON.stringify(payload.edges || []),
+          p_validation_ok: payload.validation_ok ? 1 : 0,
+          p_validation_summary: payload.validation_summary || '',
+        });
+      }
       if (m === 'api') {
         return apiFetch('/api/diagrams', { method: 'POST', body: JSON.stringify(payload) });
       }
@@ -348,6 +460,9 @@
 
     async deleteDiagram(id) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_delete_diagram', { p_token: getToken(), p_id: Number(id) });
+      }
       if (m === 'api') {
         return apiFetch(`/api/diagrams/${id}`, { method: 'DELETE' });
       }
@@ -360,6 +475,9 @@
 
     async teacherOverview() {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_teacher_overview', { p_token: getToken() });
+      }
       if (m === 'api') return apiFetch('/api/teacher/overview');
       const db = loadLocalDB();
       const students = db.users
@@ -394,6 +512,13 @@
 
     async teacherFeedbackSubmission(subId, feedback) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_teacher_feedback_submission', {
+          p_token: getToken(),
+          p_sub_id: Number(subId),
+          p_feedback: feedback || '',
+        });
+      }
       if (m === 'api') {
         return apiFetch(`/api/teacher/feedback/submission/${subId}`, {
           method: 'POST',
@@ -409,6 +534,13 @@
 
     async teacherFeedbackDiagram(diagId, feedback) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_teacher_feedback_diagram', {
+          p_token: getToken(),
+          p_diag_id: Number(diagId),
+          p_feedback: feedback || '',
+        });
+      }
       if (m === 'api') {
         return apiFetch(`/api/teacher/feedback/diagram/${diagId}`, {
           method: 'POST',
@@ -424,6 +556,20 @@
 
     async createExercise(payload) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_create_exercise', {
+          p_token: getToken(),
+          p_module_id: payload.module_id,
+          p_title: payload.title,
+          p_prompt: payload.prompt,
+          p_sample_input: payload.sample_input || '',
+          p_starter_code: payload.starter_code || 'INICIO\n  // Tu solución\nFIN',
+          p_hint: payload.hint || '',
+          p_solution: payload.solution || '',
+          p_tests_json: JSON.stringify(payload.tests || []),
+          p_xp: Number(payload.xp || 80),
+        });
+      }
       if (m === 'api') {
         return apiFetch('/api/teacher/exercises', { method: 'POST', body: JSON.stringify(payload) });
       }
@@ -450,6 +596,9 @@
 
     async deleteExercise(exId) {
       const m = await detectMode();
+      if (m === 'supabase') {
+        return supabaseRpc('cz_delete_exercise', { p_token: getToken(), p_ex_id: exId });
+      }
       if (m === 'api') {
         return apiFetch(`/api/teacher/exercises/${exId}`, { method: 'DELETE' });
       }

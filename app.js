@@ -360,7 +360,7 @@
               <div class="brand-icon">&lt;/&gt;</div>
               <div>
                 <div class="brand-title">CodeZero</div>
-                <div class="brand-sub">${state.mode === 'api' ? 'Conectado a SQLite' : 'Modo GitHub Pages'}</div>
+                <div class="brand-sub">${state.mode === 'supabase' ? 'Conectado a Supabase' : state.mode === 'api' ? 'Conectado a SQLite' : 'Modo GitHub Pages'}</div>
               </div>
             </div>
             <button class="drawer-close" id="menuCloseBtn" title="Cerrar menú">✕</button>
