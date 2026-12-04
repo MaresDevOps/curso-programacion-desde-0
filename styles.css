@@ -1000,9 +1000,57 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.025em; }
   color: var(--red);
 }
 
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+}
+
+.topbar-tab {
+  background: transparent;
+  color: var(--text-soft);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.topbar-tab:hover {
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.topbar-tab.active {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.ex-mode-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 9px 13px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
 @media (max-width: 960px) {
   .auth-shell, .fc-layout, .kpi-grid { grid-template-columns: 1fr; }
   .code-workspace, .quiz-options { grid-template-columns: 1fr; }
   .main { padding: 20px 16px 40px; }
   .topbar { padding: 0 12px; }
+  .topbar-nav { display: none; }
 }

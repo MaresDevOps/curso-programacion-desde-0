@@ -70,15 +70,17 @@
       return `__STR_${idx}__`;
     });
 
+    const W_PRE = '(?<![A-Za-z0-9_ÁÉÍÓÚÜáéíóúüÑñ])';
+    const W_POST = '(?![A-Za-z0-9_ÁÉÍÓÚÜáéíóúüÑñ])';
     safe = safe
       .replace(/<>/g, '!=')
       .replace(/\^/g, '**')
-      .replace(/\bMOD\b/gi, '%')
-      .replace(/\bVERDADERO\b/gi, 'true')
-      .replace(/\bFALSO\b/gi, 'false')
-      .replace(/\bY\b/gi, '&&')
-      .replace(/\bO\b/gi, '||')
-      .replace(/\bNO\b/gi, '!');
+      .replace(new RegExp(`${W_PRE}MOD${W_POST}`, 'gi'), '%')
+      .replace(new RegExp(`${W_PRE}VERDADERO${W_POST}`, 'gi'), 'true')
+      .replace(new RegExp(`${W_PRE}FALSO${W_POST}`, 'gi'), 'false')
+      .replace(new RegExp(`${W_PRE}Y${W_POST}`, 'gi'), '&&')
+      .replace(new RegExp(`${W_PRE}O${W_POST}`, 'gi'), '||')
+      .replace(new RegExp(`${W_PRE}NO${W_POST}`, 'gi'), '!');
 
     if (isCondition) {
       // Allow single '=' as equality in conditions (avoiding <=, >=, !=, ==)
@@ -99,6 +101,15 @@
     }
     return lines;
   }
+
+  const IDENT = '[A-Za-z_ÁÉÍÓÚÜáéíóúüÑñ][A-Za-z0-9_ÁÉÍÓÚÜáéíóúüÑñ]*';
+  const FN_RE = new RegExp(`^FUNCION\\s+(${IDENT})\\s*\\(([^)]*)\\)\\s*$`, 'i');
+  const FOR_RE = new RegExp(
+    `^PARA\\s+(${IDENT})\\s*(?:<-|=)\\s*(.+?)\\s+HASTA\\s+(.+?)(?:\\s+CON\\s+PASO\\s+(.+?))?(?:\\s+HACER)?\\s*$`,
+    'i'
+  );
+  const ASSIGN_RE = new RegExp(`^(${IDENT})\\s*(?:<-|=)\\s*(.+)$`);
+  const CALL_RE = new RegExp(`^(${IDENT})\\s*\\((.*)\\)$`);
 
   function buildAST(lines) {
     let pos = 0;
@@ -122,21 +133,23 @@
           upper === 'ALGORITMO' ||
           upper === 'FINALGORITMO' ||
           upper === 'FIN ALGORITMO' ||
+          upper === 'FIN_ALGORITMO' ||
           upper.startsWith('PROCESO ') ||
           upper === 'FINPROCESO' ||
-          upper === 'FIN PROCESO'
+          upper === 'FIN PROCESO' ||
+          upper === 'FIN_PROCESO'
         ) {
           pos++;
           continue;
         }
 
         // FUNCION nombre(a, b)
-        const fnMatch = line.text.match(/^FUNCION\s+([A-Za-z_ÁÉÍÓÚáéíóúÑñ]\w*)\s*\(([^)]*)\)\s*$/i);
+        const fnMatch = line.text.match(FN_RE);
         if (fnMatch) {
           const name = fnMatch[1];
           const params = fnMatch[2].trim() ? fnMatch[2].split(',').map((s) => s.trim()) : [];
           pos++;
-          const body = parseBlock(['FINFUNCION', 'FIN FUNCION']);
+          const body = parseBlock(['FINFUNCION', 'FIN FUNCION', 'FIN_FUNCION']);
           if (pos >= lines.length) {
             throw new Error(`Línea ${line.num}: Falta cerrar la función "${name}" con FINFUNCION.`);
           }
@@ -181,27 +194,27 @@
           continue;
         }
 
-        // SI <cond> ENTONCES
-        const ifMatch = line.text.match(/^SI\s+(.+?)\s+ENTONCES\s*$/i);
-        if (ifMatch) {
+        // SI <cond> [ENTONCES]
+        const ifMatch = line.text.match(/^SI\s+(.+?)(?:\s+ENTONCES)?\s*$/i);
+        if (ifMatch && !/^SI\s+NO\b/i.test(line.text)) {
           const branches = [];
           let elseBody = [];
           branches.push({ cond: ifMatch[1].trim(), body: null, line: line.num });
           pos++;
-          branches[0].body = parseBlock(['SINO SI', 'SINO', 'FINSI', 'FIN SI']);
+          branches[0].body = parseBlock(['SINO SI', 'SI NO SI', 'SINO', 'SI NO', 'FINSI', 'FIN SI', 'FIN_SI']);
 
           while (pos < lines.length) {
             const cur = lines[pos];
             const curUpper = cur.text.toUpperCase().replace(/\s+/g, ' ');
-            const elifMatch = cur.text.match(/^SINO\s+SI\s+(.+?)\s+ENTONCES\s*$/i);
+            const elifMatch = cur.text.match(/^(?:SINO|SI\s+NO)\s+SI\s+(.+?)(?:\s+ENTONCES)?\s*$/i);
             if (elifMatch) {
               pos++;
-              const bBody = parseBlock(['SINO SI', 'SINO', 'FINSI', 'FIN SI']);
+              const bBody = parseBlock(['SINO SI', 'SI NO SI', 'SINO', 'SI NO', 'FINSI', 'FIN SI', 'FIN_SI']);
               branches.push({ cond: elifMatch[1].trim(), body: bBody, line: cur.num });
-            } else if (curUpper === 'SINO') {
+            } else if (curUpper === 'SINO' || curUpper === 'SI NO') {
               pos++;
-              elseBody = parseBlock(['FINSI', 'FIN SI']);
-            } else if (curUpper === 'FINSI' || curUpper === 'FIN SI') {
+              elseBody = parseBlock(['FINSI', 'FIN SI', 'FIN_SI']);
+            } else if (curUpper === 'FINSI' || curUpper === 'FIN SI' || curUpper === 'FIN_SI') {
               pos++;
               break;
             } else {
@@ -212,11 +225,11 @@
           continue;
         }
 
-        // MIENTRAS <cond> HACER
-        const whileMatch = line.text.match(/^MIENTRAS\s+(.+?)\s+HACER\s*$/i);
+        // MIENTRAS <cond> [HACER]
+        const whileMatch = line.text.match(/^MIENTRAS\s+(.+?)(?:\s+HACER)?\s*$/i);
         if (whileMatch) {
           pos++;
-          const body = parseBlock(['FINMIENTRAS', 'FIN MIENTRAS']);
+          const body = parseBlock(['FINMIENTRAS', 'FIN MIENTRAS', 'FIN_MIENTRAS']);
           if (pos >= lines.length) {
             throw new Error(`Línea ${line.num}: Falta cerrar el ciclo MIENTRAS con FINMIENTRAS.`);
           }
@@ -225,13 +238,11 @@
           continue;
         }
 
-        // PARA i <- 1 HASTA 10 [CON PASO 2] HACER
-        const forMatch = line.text.match(
-          /^PARA\s+([A-Za-z_ÁÉÍÓÚáéíóúÑñ]\w*)\s*(?:<-|=)\s*(.+?)\s+HASTA\s+(.+?)(?:\s+CON\s+PASO\s+(.+?))?\s+HACER\s*$/i
-        );
+        // PARA i <- 1 HASTA 10 [CON PASO 2] [HACER]
+        const forMatch = line.text.match(FOR_RE);
         if (forMatch) {
           pos++;
-          const body = parseBlock(['FINPARA', 'FIN PARA']);
+          const body = parseBlock(['FINPARA', 'FIN PARA', 'FIN_PARA']);
           if (pos >= lines.length) {
             throw new Error(`Línea ${line.num}: Falta cerrar el ciclo PARA con FINPARA.`);
           }
@@ -249,7 +260,7 @@
         }
 
         // Assignment: x <- expr  OR  x = expr
-        const assignMatch = line.text.match(/^([A-Za-z_ÁÉÍÓÚáéíóúÑñ]\w*)\s*(?:<-|=)\s*(.+)$/);
+        const assignMatch = line.text.match(ASSIGN_RE);
         if (assignMatch) {
           stmts.push({
             type: 'ASSIGN',
@@ -262,7 +273,7 @@
         }
 
         // Standalone function call
-        const callMatch = line.text.match(/^([A-Za-z_ÁÉÍÓÚáéíóúÑñ]\w*)\s*\((.*)\)$/);
+        const callMatch = line.text.match(CALL_RE);
         if (callMatch) {
           stmts.push({ type: 'EXPR', expr: line.text, line: line.num });
           pos++;
@@ -288,10 +299,12 @@
     return trimmed;
   }
 
-  function runPseudocode(source, inputs = []) {
+  function runPseudocode(source, inputs = [], options = {}) {
     const lines = parseProgram(source);
     const ast = buildAST(lines);
     const output = [];
+    const providedInputs = Array.isArray(inputs) ? inputs.slice() : [];
+    const collectedInputs = [];
     let inputIdx = 0;
     let steps = 0;
 
@@ -394,12 +407,22 @@
           }
           case 'READ': {
             for (const v of stmt.vars) {
-              if (inputIdx >= inputs.length) {
+              let rawVal;
+              if (inputIdx < providedInputs.length) {
+                rawVal = providedInputs[inputIdx++];
+              } else if (options.promptMissing && typeof global.prompt === 'function') {
+                const entered = global.prompt(`Ingresa el valor para "${v}":`, '');
+                if (entered === null) {
+                  throw new Error(`Línea ${stmt.line}: Se canceló la entrada para "${v}".`);
+                }
+                rawVal = entered;
+                collectedInputs.push(entered);
+              } else {
                 throw new Error(
-                  `Línea ${stmt.line}: Se intentó LEER "${v}", pero faltan datos de entrada. Agrega un valor por línea en el cuadro de entradas.`
+                  `Línea ${stmt.line}: Se intentó LEER "${v}", pero faltan datos de entrada. Agrega un valor por línea en el cuadro "Entradas para LEER".`
                 );
               }
-              env[v] = parseInputValue(inputs[inputIdx++]);
+              env[v] = parseInputValue(rawVal);
             }
             break;
           }
@@ -474,7 +497,7 @@
 
     const globalEnv = {};
     execBlock(ast.body, globalEnv);
-    return { output, env: globalEnv, steps };
+    return { output, env: globalEnv, steps, collectedInputs };
   }
 
   global.PseudocodeEngine = { run: runPseudocode };

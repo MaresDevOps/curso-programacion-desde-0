@@ -41,8 +41,8 @@
 
     // Sandbox
     sandboxTitle: 'Mi algoritmo libre',
-    sandboxCode: window.SANDBOX_TEMPLATES[0].code,
-    sandboxInput: window.SANDBOX_TEMPLATES[0].input,
+    sandboxCode: 'INICIO\n  // Escribe tu propio algoritmo aquí\n  \nFIN',
+    sandboxInput: '',
     sandboxOutput: '',
     sandboxError: false,
     sandboxEvalHtml: '',
@@ -351,10 +351,16 @@
                 <div class="brand-title" style="font-size:15px;">CodeZero</div>
               </div>
             </div>
+            <nav class="topbar-nav" aria-label="Navegación rápida">
+              ${isTeacher ? `<button class="topbar-tab ${state.view === 'teacher' ? 'active' : ''}" data-view="teacher">★ Profesor</button>` : ''}
+              <button class="topbar-tab ${state.view === 'modules' ? 'active' : ''}" data-view="modules">Módulos</button>
+              <button class="topbar-tab ${state.view === 'sandbox' ? 'active' : ''}" data-view="sandbox">▶ Laboratorio Libre</button>
+              <button class="topbar-tab ${state.view === 'diagrams' ? 'active' : ''}" data-view="diagrams">◇ Diagramas</button>
+            </nav>
           </div>
 
           <div class="topbar-right">
-            ${!isTeacher ? `<span class="xp-badge">${xp} XP</span>` : ''}
+            ${!isTeacher ? `<span class="xp-badge topbar-xp">${xp} XP</span>` : ''}
             <span style="font-size:13px; color:var(--text-soft); font-weight:600;">${escapeHtml(state.user.name)}</span>
             <span class="user-role ${isTeacher ? 'teacher' : ''}" style="font-size:10.5px;">${isTeacher ? 'Profesor' : 'Estudiante'}</span>
           </div>
@@ -814,6 +820,15 @@
         <span class="xp-badge">+${ex.xp} XP</span>
       </div>
 
+      ${
+        Array.isArray(ex.tests) && ex.tests.length > 0
+          ? `<div class="ex-mode-note">
+               <span>Este ejercicio evalúa pruebas de <strong>${escapeHtml(ex.title)}</strong>. ¿Quieres probar tu propio pseudocódigo libre?</span>
+               <button class="btn sm" id="goSandboxFromExBtn">Ir a Laboratorio Libre →</button>
+             </div>`
+          : ''
+      }
+
       <div class="code-workspace">
         <div class="editor-wrap">
           <div class="editor-bar"><span>algoritmo.psc</span><span>Pseudocódigo en español</span></div>
@@ -852,10 +867,18 @@
     attachTabSupport(editor);
     editor.addEventListener('input', () => (state.savedCode[ex.id] = editor.value));
 
+    document.getElementById('goSandboxFromExBtn')?.addEventListener('click', () => {
+      state.view = 'sandbox';
+      render();
+    });
+
     document.getElementById('runBtn').addEventListener('click', () => {
       const inputs = inputEl.value.trim() === '' ? [] : inputEl.value.replace(/\r\n/g, '\n').split('\n');
       try {
-        const res = window.PseudocodeEngine.run(editor.value, inputs);
+        const res = window.PseudocodeEngine.run(editor.value, inputs, { promptMissing: true });
+        if (res.collectedInputs && res.collectedInputs.length > 0) {
+          inputEl.value = inputs.concat(res.collectedInputs).join('\n');
+        }
         consoleOut.classList.remove('error');
         consoleOut.textContent = res.output.length ? res.output.join('\n') : '(El programa terminó sin imprimir nada)';
       } catch (err) {
@@ -869,6 +892,7 @@
       let passedCount = 0;
       let rows = [];
       let allPass = false;
+      const normLine = (s) => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
 
       if (tests.length > 0) {
         rows = tests.map((t) => {
@@ -876,7 +900,7 @@
             const res = window.PseudocodeEngine.run(editor.value, t.inputs || []);
             const got = res.output.map((s) => s.trim());
             const exp = (t.expected || []).map((s) => s.trim());
-            const pass = got.length === exp.length && got.every((v, i) => v === exp[i]);
+            const pass = got.length === exp.length && got.every((v, i) => normLine(v) === normLine(exp[i]));
             if (pass) passedCount++;
             return { name: t.name, inputs: (t.inputs || []).join(', '), expected: exp.join('\n'), actual: got.join('\n') || '(vacío)', pass };
           } catch (err) {
@@ -886,7 +910,10 @@
         allPass = passedCount === tests.length;
       } else {
         const inputs = inputEl.value.trim() === '' ? [] : inputEl.value.replace(/\r\n/g, '\n').split('\n');
-        const diag = evaluateFreeAlgorithm(editor.value, inputs);
+        const diag = evaluateFreeAlgorithm(editor.value, inputs, { promptMissing: true });
+        if (diag.collectedInputs && diag.collectedInputs.length > 0) {
+          inputEl.value = inputs.concat(diag.collectedInputs).join('\n');
+        }
         passedCount = diag.passedCount;
         allPass = diag.allPass;
         rows = diag.checks.map((c) => ({
@@ -1330,7 +1357,7 @@
   }
 
   /* ==================== FREE ALGORITHM EVALUATOR ==================== */
-  function evaluateFreeAlgorithm(code, inputs) {
+  function evaluateFreeAlgorithm(code, inputs, options = {}) {
     const clean = (code || '').trim();
     const upper = clean.toUpperCase();
     const lines = clean
@@ -1340,8 +1367,8 @@
 
     const hasStartEnd =
       (/\bINICIO\b/.test(upper) && /\bFIN\b/.test(upper)) ||
-      (/\bALGORITMO\b/.test(upper) && /\bFIN\s*ALGORITMO\b|\bFINALGORITMO\b/.test(upper)) ||
-      (/\bPROCESO\b/.test(upper) && /\bFIN\s*PROCESO\b|\bFINPROCESO\b/.test(upper));
+      (/\bALGORITMO\b/.test(upper) && /\bFIN[\s_]*ALGORITMO\b/.test(upper)) ||
+      (/\bPROCESO\b/.test(upper) && /\bFIN[\s_]*PROCESO\b/.test(upper));
 
     const hasLogic =
       /\b(LEER|DEFINIR|SI|PARA|MIENTRAS|FUNCION)\b/.test(upper) ||
@@ -1350,13 +1377,15 @@
     let runOk = false;
     let runDetail = '';
     let outputLines = [];
+    let collectedInputs = [];
     if (!clean) {
       runDetail = 'El editor está vacío.';
     } else {
       try {
-        const res = window.PseudocodeEngine.run(clean, inputs);
+        const res = window.PseudocodeEngine.run(clean, inputs, options);
         runOk = true;
         outputLines = res.output || [];
+        collectedInputs = res.collectedInputs || [];
         runDetail = `Ejecutado correctamente en ${res.steps || 1} pasos sin errores.`;
       } catch (err) {
         runOk = false;
@@ -1402,6 +1431,7 @@
       total: checks.length,
       allPass: passedCount === checks.length,
       outputLines,
+      collectedInputs,
       runOk,
       runDetail,
     };
@@ -1421,7 +1451,8 @@
 
       <section class="exercise-card">
         <div class="template-chips">
-          ${window.SANDBOX_TEMPLATES.map((t, i) => `<button class="btn sm" data-tpl="${i}">${escapeHtml(t.name)}</button>`).join('')}
+          <button class="btn sm primary" id="sbNewBlankBtn">✦ Nuevo en blanco</button>
+          ${window.SANDBOX_TEMPLATES.map((t, i) => `<button class="btn sm" data-tpl="${i}">Ejemplo: ${escapeHtml(t.name)}</button>`).join('')}
         </div>
 
         <div class="form-group" style="margin-bottom:14px;">
@@ -1467,6 +1498,16 @@
     ed.addEventListener('input', () => (state.sandboxCode = ed.value));
     inp.addEventListener('input', () => (state.sandboxInput = inp.value));
 
+    document.getElementById('sbNewBlankBtn').addEventListener('click', () => {
+      state.sandboxTitle = 'Mi algoritmo libre';
+      state.sandboxCode = 'INICIO\n  \nFIN';
+      state.sandboxInput = '';
+      state.sandboxOutput = '';
+      state.sandboxError = false;
+      state.sandboxEvalHtml = '';
+      renderSandboxView();
+    });
+
     main.querySelectorAll('[data-tpl]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tpl = window.SANDBOX_TEMPLATES[Number(btn.dataset.tpl)];
@@ -1483,7 +1524,12 @@
     document.getElementById('sbRunBtn').addEventListener('click', () => {
       const inputs = inp.value.trim() === '' ? [] : inp.value.replace(/\r\n/g, '\n').split('\n');
       try {
-        const res = window.PseudocodeEngine.run(ed.value, inputs);
+        const res = window.PseudocodeEngine.run(ed.value, inputs, { promptMissing: true });
+        if (res.collectedInputs && res.collectedInputs.length > 0) {
+          const allInputs = inputs.concat(res.collectedInputs);
+          inp.value = allInputs.join('\n');
+          state.sandboxInput = inp.value;
+        }
         state.sandboxError = false;
         state.sandboxOutput = res.output.length ? res.output.join('\n') : '(El programa terminó sin imprimir nada)';
       } catch (err) {
@@ -1497,7 +1543,12 @@
     document.getElementById('sbEvalBtn').addEventListener('click', async () => {
       const title = (titleEl.value || '').trim() || 'Mi algoritmo libre';
       const inputs = inp.value.trim() === '' ? [] : inp.value.replace(/\r\n/g, '\n').split('\n');
-      const diag = evaluateFreeAlgorithm(ed.value, inputs);
+      const diag = evaluateFreeAlgorithm(ed.value, inputs, { promptMissing: true });
+      if (diag.collectedInputs && diag.collectedInputs.length > 0) {
+        const allInputs = inputs.concat(diag.collectedInputs);
+        inp.value = allInputs.join('\n');
+        state.sandboxInput = inp.value;
+      }
 
       state.sandboxError = !diag.runOk;
       state.sandboxOutput = diag.runOk
