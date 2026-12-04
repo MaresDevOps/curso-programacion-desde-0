@@ -25,6 +25,7 @@
       users: [
         { id: 1, name: 'Prof. Jorge Mares', email: 'profesor@codezero.edu', password: 'profe123', role: 'teacher', created_at: ts },
         { id: 2, name: 'Emiliano', email: 'emiliano@codezero.edu', password: 'alumno123', role: 'student', created_at: ts },
+        { id: 3, name: 'Ximena', email: 'ximena@codezero.edu', password: 'ximena123', role: 'student', created_at: ts },
       ],
       sessions: {},
       submissions: [
@@ -73,10 +74,27 @@
     };
   }
 
+  function ensureSeededUsers(db) {
+    let changed = false;
+    const required = [
+      { name: 'Prof. Jorge Mares', email: 'profesor@codezero.edu', password: 'profe123', role: 'teacher' },
+      { name: 'Emiliano', email: 'emiliano@codezero.edu', password: 'alumno123', role: 'student' },
+      { name: 'Ximena', email: 'ximena@codezero.edu', password: 'ximena123', role: 'student' },
+    ];
+    for (const u of required) {
+      if (!db.users.some((x) => x.email === u.email)) {
+        db.users.push({ id: db.nextId++, ...u, created_at: nowStr() });
+        changed = true;
+      }
+    }
+    if (changed) saveLocalDB(db);
+    return db;
+  }
+
   function loadLocalDB() {
     try {
       const raw = localStorage.getItem(LOCAL_DB_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) return ensureSeededUsers(JSON.parse(raw));
     } catch (_) {}
     const db = defaultLocalDB();
     localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));

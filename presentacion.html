@@ -456,19 +456,40 @@
   .thumb-sub { font-size: 12.5px; color: var(--muted); }
 
   /* Print styles */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
   @media print {
-    html, body { overflow: visible; background: #0b1020; }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      overflow: visible;
+      background: #0b1020 !important;
+      width: 1280px;
+      height: auto;
+    }
     .controls, .notes-panel, .overview { display: none !important; }
-    .deck-wrapper { padding: 0; height: auto; display: block; }
-    .stage { width: 100%; height: auto; max-height: none; border: none; box-shadow: none; aspect-ratio: auto; }
+    .deck-wrapper { padding: 0; margin: 0; width: 1280px; height: auto; display: block; background: #0b1020 !important; }
+    .stage { width: 1280px; height: auto; max-height: none; border: none; border-radius: 0; box-shadow: none; aspect-ratio: auto; overflow: visible; }
     .slide {
-      position: relative;
+      position: relative !important;
+      inset: auto !important;
+      width: 1280px;
+      height: 720px;
       opacity: 1 !important;
       transform: none !important;
       pointer-events: auto;
+      break-after: page;
       page-break-after: always;
-      height: 100vh;
-      border-bottom: 1px solid #1e293b;
+      background: #0b1020 !important;
+    }
+    .slide:last-child {
+      break-after: auto;
+      page-break-after: auto;
     }
   }
 

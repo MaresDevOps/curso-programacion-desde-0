@@ -169,6 +169,14 @@ def init_db():
             ),
         )
         db.commit()
+
+    # Ensure additional student accounts exist without wiping existing data
+    if not db.execute("SELECT id FROM users WHERE email = ?", ("ximena@codezero.edu",)).fetchone():
+        db.execute(
+            "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
+            ("Ximena", "ximena@codezero.edu", generate_password_hash("ximena123"), "student", now_iso()),
+        )
+        db.commit()
     db.close()
 
 
