@@ -46,6 +46,7 @@
     sandboxError: false,
 
     lightTheme: false,
+    menuOpen: false,
   };
 
   function escapeHtml(str) {
@@ -321,13 +322,36 @@
 
     root.innerHTML = `
       <div class="app">
-        <aside class="sidebar">
-          <div class="brand">
-            <div class="brand-icon">&lt;/&gt;</div>
-            <div>
-              <div class="brand-title">CodeZero</div>
-              <div class="brand-sub">${state.mode === 'api' ? 'Conectado a servidor SQLite' : 'Modo GitHub Pages (local)'}</div>
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="menu-btn" id="menuToggleBtn" aria-label="Abrir menú">☰ Menú</button>
+            <div class="brand" style="padding:0;">
+              <div class="brand-icon" style="width:32px; height:32px; font-size:13px;">&lt;/&gt;</div>
+              <div>
+                <div class="brand-title" style="font-size:15px;">CodeZero</div>
+              </div>
             </div>
+          </div>
+
+          <div class="topbar-right">
+            ${!isTeacher ? `<span class="xp-badge">${xp} XP</span>` : ''}
+            <span style="font-size:13px; color:var(--text-soft); font-weight:600;">${escapeHtml(state.user.name)}</span>
+            <span class="user-role ${isTeacher ? 'teacher' : ''}" style="font-size:10.5px;">${isTeacher ? 'Profesor' : 'Estudiante'}</span>
+          </div>
+        </header>
+
+        <div class="sidebar-backdrop ${state.menuOpen ? 'open' : ''}" id="sidebarBackdrop"></div>
+
+        <aside class="sidebar ${state.menuOpen ? 'open' : ''}" id="sidebarDrawer">
+          <div class="drawer-head">
+            <div class="brand" style="padding:0;">
+              <div class="brand-icon">&lt;/&gt;</div>
+              <div>
+                <div class="brand-title">CodeZero</div>
+                <div class="brand-sub">${state.mode === 'api' ? 'Conectado a SQLite' : 'Modo GitHub Pages'}</div>
+              </div>
+            </div>
+            <button class="drawer-close" id="menuCloseBtn" title="Cerrar menú">✕</button>
           </div>
 
           <div class="user-card">
@@ -415,7 +439,18 @@
       </div>
     `;
 
+    function setMenuOpen(open) {
+      state.menuOpen = open;
+      document.getElementById('sidebarDrawer')?.classList.toggle('open', open);
+      document.getElementById('sidebarBackdrop')?.classList.toggle('open', open);
+    }
+
+    document.getElementById('menuToggleBtn').addEventListener('click', () => setMenuOpen(!state.menuOpen));
+    document.getElementById('menuCloseBtn').addEventListener('click', () => setMenuOpen(false));
+    document.getElementById('sidebarBackdrop').addEventListener('click', () => setMenuOpen(false));
+
     document.getElementById('logoutBtn').addEventListener('click', async () => {
+      state.menuOpen = false;
       await Store.logout();
       state.user = null;
       render();
@@ -429,6 +464,7 @@
     root.querySelectorAll('[data-view]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         state.view = btn.dataset.view;
+        state.menuOpen = false;
         if (state.view === 'teacher') {
           state.teacherData = await Store.teacherOverview();
         }
@@ -440,6 +476,7 @@
       btn.addEventListener('click', () => {
         state.moduleIdx = Number(btn.dataset.mod);
         state.exerciseIdx = 0;
+        state.menuOpen = false;
         render();
       });
     });
@@ -1669,6 +1706,14 @@ FIN</textarea>
       });
     });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.menuOpen) {
+      state.menuOpen = false;
+      document.getElementById('sidebarDrawer')?.classList.remove('open');
+      document.getElementById('sidebarBackdrop')?.classList.remove('open');
+    }
+  });
 
   hydrateSession();
 })();
