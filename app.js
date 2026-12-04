@@ -13,6 +13,8 @@
     view: 'modules', // 'modules' | 'diagrams' | 'sandbox' | 'submissions' | 'teacher'
     teacherTab: 'overview', // 'overview' | 'submissions' | 'diagrams' | 'create'
     teacherData: null,
+    teacherFilterStudent: 'all',
+    teacherFlash: '',
 
     moduleIdx: 0,
     exerciseIdx: 0,
@@ -57,6 +59,25 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return String(ts);
+    return d.toLocaleString('es-MX', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  function syncTopXp() {
+    const { xp } = computeStats();
+    document.querySelectorAll('.topbar-xp').forEach((el) => {
+      el.textContent = `${xp} XP`;
+    });
   }
 
   function shuffleArray(arr) {
@@ -356,6 +377,7 @@
               <button class="topbar-tab ${state.view === 'modules' ? 'active' : ''}" data-view="modules">Módulos</button>
               <button class="topbar-tab ${state.view === 'sandbox' ? 'active' : ''}" data-view="sandbox">▶ Laboratorio Libre</button>
               <button class="topbar-tab ${state.view === 'diagrams' ? 'active' : ''}" data-view="diagrams">◇ Diagramas</button>
+              <button class="topbar-tab ${state.view === 'submissions' ? 'active' : ''}" data-view="submissions">Entregas</button>
             </nav>
           </div>
 
@@ -365,6 +387,14 @@
             <span class="user-role ${isTeacher ? 'teacher' : ''}" style="font-size:10.5px;">${isTeacher ? 'Profesor' : 'Estudiante'}</span>
           </div>
         </header>
+
+        <nav class="mobile-bar" aria-label="Navegación móvil">
+          ${isTeacher ? `<button class="topbar-tab ${state.view === 'teacher' ? 'active' : ''}" data-view="teacher">★ Profe</button>` : ''}
+          <button class="topbar-tab ${state.view === 'modules' ? 'active' : ''}" data-view="modules">Módulos</button>
+          <button class="topbar-tab ${state.view === 'sandbox' ? 'active' : ''}" data-view="sandbox">▶ Libre</button>
+          <button class="topbar-tab ${state.view === 'diagrams' ? 'active' : ''}" data-view="diagrams">◇ Diagramas</button>
+          <button class="topbar-tab ${state.view === 'submissions' ? 'active' : ''}" data-view="submissions">Entregas</button>
+        </nav>
 
         <div class="sidebar-backdrop ${state.menuOpen ? 'open' : ''}" id="sidebarBackdrop"></div>
 
@@ -704,20 +734,29 @@
         if (ok) correctCount++;
       });
       const passed = correctCount === ex.correctOrder.length;
-      await Store.saveSubmission({
-        exercise_id: ex.id,
-        module_id: mod.id,
-        exercise_title: ex.title,
-        code: items.map((s, i) => `${i + 1}. ${s}`).join('\n'),
-        passed,
-        score_text: `${correctCount}/${ex.correctOrder.length} pasos en orden`,
-        xp_awarded: ex.xp,
-      });
-      await refreshUserData();
       const fb = document.getElementById('exFeedback');
-      fb.innerHTML = passed
-        ? `<div class="feedback ok">¡Excelente! Algoritmo ordenado correctamente y guardado (+${ex.xp} XP).</div>`
-        : `<div class="feedback err">${correctCount}/${ex.correctOrder.length} pasos correctos. Revisa los marcados en rojo.</div>`;
+      try {
+        await Store.saveSubmission({
+          exercise_id: ex.id,
+          module_id: mod.id,
+          exercise_title: ex.title,
+          code: items.map((s, i) => `${i + 1}. ${s}`).join('\n'),
+          passed,
+          score_text: `${correctCount}/${ex.correctOrder.length} pasos en orden`,
+          xp_awarded: ex.xp,
+        });
+        await refreshUserData();
+        syncTopXp();
+        if (passed) {
+          const tab = document.querySelector(`.ex-tab[data-ex="${state.exerciseIdx}"]`);
+          if (tab) tab.classList.add('done');
+        }
+        fb.innerHTML = passed
+          ? `<div class="feedback ok">¡Excelente! Algoritmo ordenado correctamente y guardado (+${ex.xp} XP).</div>`
+          : `<div class="feedback err">${correctCount}/${ex.correctOrder.length} pasos correctos. Revisa los marcados en rojo.</div>`;
+      } catch (err) {
+        fb.innerHTML = `<div class="feedback err">Resultado: ${correctCount}/${ex.correctOrder.length}, pero no se pudo guardar: ${escapeHtml(err.message)}</div>`;
+      }
     });
 
     bindNextButton();
@@ -790,19 +829,29 @@
         container.querySelector(`.quiz-exp-slot[data-q="${qIdx}"]`).innerHTML = `<div class="quiz-exp">${escapeHtml(q.explanation)}</div>`;
       });
       const passed = score === ex.questions.length;
-      await Store.saveSubmission({
-        exercise_id: ex.id,
-        module_id: mod.id,
-        exercise_title: ex.title,
-        code: `Quiz: ${score}/${ex.questions.length} correctas`,
-        passed,
-        score_text: `${score}/${ex.questions.length} respuestas correctas`,
-        xp_awarded: ex.xp,
-      });
-      await refreshUserData();
-      document.getElementById('exFeedback').innerHTML = passed
-        ? `<div class="feedback ok">¡Perfecto! ${score}/${ex.questions.length} correctas y guardado (+${ex.xp} XP).</div>`
-        : `<div class="feedback err">Obtuviste ${score}/${ex.questions.length}. Revisa las explicaciones e intenta de nuevo.</div>`;
+      const fb = document.getElementById('exFeedback');
+      try {
+        await Store.saveSubmission({
+          exercise_id: ex.id,
+          module_id: mod.id,
+          exercise_title: ex.title,
+          code: `Quiz: ${score}/${ex.questions.length} correctas`,
+          passed,
+          score_text: `${score}/${ex.questions.length} respuestas correctas`,
+          xp_awarded: ex.xp,
+        });
+        await refreshUserData();
+        syncTopXp();
+        if (passed) {
+          const tab = document.querySelector(`.ex-tab[data-ex="${state.exerciseIdx}"]`);
+          if (tab) tab.classList.add('done');
+        }
+        fb.innerHTML = passed
+          ? `<div class="feedback ok">¡Perfecto! ${score}/${ex.questions.length} correctas y guardado (+${ex.xp} XP).</div>`
+          : `<div class="feedback err">Obtuviste ${score}/${ex.questions.length}. Revisa las explicaciones e intenta de nuevo.</div>`;
+      } catch (err) {
+        fb.innerHTML = `<div class="feedback err">Obtuviste ${score}/${ex.questions.length}, pero no se pudo guardar: ${escapeHtml(err.message)}</div>`;
+      }
     });
 
     bindNextButton();
@@ -1006,6 +1055,7 @@
       </div>
 
       <div class="template-chips">
+        <button class="btn sm primary" id="fcNewBlankBtn">✦ Nuevo en blanco</button>
         ${FC.TEMPLATES.map((t, i) => `<button class="btn sm" data-fctpl="${i}">Plantilla: ${escapeHtml(t.name)}</button>`).join('')}
       </div>
 
@@ -1070,7 +1120,7 @@
                  </div>`
               : ''
           }
-          ${state.fcStatusMsg ? `<div class="feedback ok">${escapeHtml(state.fcStatusMsg)}</div>` : ''}
+          ${state.fcStatusMsg ? `<div class="feedback ${state.fcStatusMsg.startsWith('Error') ? 'err' : 'ok'}">${escapeHtml(state.fcStatusMsg)}</div>` : ''}
           ${
             state.fcGeneratedCode
               ? `<div class="io-box">
@@ -1142,6 +1192,21 @@
     document.getElementById('fcTitleInput').addEventListener('input', (e) => (state.fcTitle = e.target.value));
     document.getElementById('fcEdgeLabelSel')?.addEventListener('change', (e) => (state.fcConnectLabel = e.target.value));
 
+    document.getElementById('fcNewBlankBtn').addEventListener('click', () => {
+      state.fcId = null;
+      state.fcTitle = 'Mi diagrama nuevo';
+      state.fcNodes = [
+        { id: 'n1', type: 'start', label: 'INICIO', x: 260, y: 40 },
+        { id: 'n2', type: 'end', label: 'FIN', x: 260, y: 360 },
+      ];
+      state.fcEdges = [];
+      state.fcSelectedId = null;
+      state.fcValidation = null;
+      state.fcGeneratedCode = '';
+      state.fcStatusMsg = '';
+      renderDiagramsView();
+    });
+
     main.querySelectorAll('[data-fctpl]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tpl = FC.TEMPLATES[Number(btn.dataset.fctpl)];
@@ -1211,17 +1276,21 @@
     document.getElementById('fcSaveBtn').addEventListener('click', async () => {
       const val = FC.validateFlowchart(state.fcNodes, state.fcEdges);
       state.fcValidation = val;
-      const res = await Store.saveDiagram({
-        id: state.fcId,
-        title: state.fcTitle || 'Mi diagrama',
-        nodes: state.fcNodes,
-        edges: state.fcEdges,
-        validation_ok: val.ok,
-        validation_summary: val.summary,
-      });
-      state.fcId = res.id;
-      state.fcStatusMsg = 'Diagrama guardado correctamente en tu cuenta.';
-      await refreshUserData();
+      try {
+        const res = await Store.saveDiagram({
+          id: state.fcId,
+          title: (state.fcTitle || '').trim() || 'Mi diagrama',
+          nodes: state.fcNodes,
+          edges: state.fcEdges,
+          validation_ok: val.ok,
+          validation_summary: val.summary,
+        });
+        state.fcId = res.id;
+        state.fcStatusMsg = 'Diagrama guardado correctamente en tu cuenta.';
+        await refreshUserData();
+      } catch (err) {
+        state.fcStatusMsg = `Error al guardar: ${err.message}`;
+      }
       renderDiagramsView();
     });
 
@@ -1231,7 +1300,12 @@
     });
 
     document.getElementById('sendToSandboxBtn')?.addEventListener('click', () => {
+      state.sandboxTitle = (state.fcTitle || '').trim() || 'Diagrama convertido';
       state.sandboxCode = state.fcGeneratedCode;
+      state.sandboxInput = '';
+      state.sandboxOutput = '';
+      state.sandboxError = false;
+      state.sandboxEvalHtml = '';
       state.view = 'sandbox';
       render();
     });
@@ -1265,9 +1339,14 @@
     main.querySelectorAll('[data-deldiag]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = Number(btn.dataset.deldiag);
-        await Store.deleteDiagram(id);
-        if (state.fcId === id) state.fcId = null;
-        await refreshUserData();
+        try {
+          await Store.deleteDiagram(id);
+          if (state.fcId === id) state.fcId = null;
+          state.fcStatusMsg = 'Diagrama eliminado.';
+          await refreshUserData();
+        } catch (err) {
+          state.fcStatusMsg = `Error al eliminar: ${err.message}`;
+        }
         renderDiagramsView();
       });
     });
@@ -1278,9 +1357,12 @@
   function bindSvgInteractions() {
     const svg = document.querySelector('#fcSvgHost svg');
     if (!svg) return;
+    svg.style.touchAction = 'none';
 
     function svgPoint(evt) {
-      const rect = svg.getBoundingClientRect();
+      const liveSvg = document.querySelector('#fcSvgHost svg') || svg;
+      const rect = liveSvg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { x: 0, y: 0 };
       return {
         x: ((evt.clientX - rect.left) / rect.width) * 720,
         y: ((evt.clientY - rect.top) / rect.height) * 560,
@@ -1297,9 +1379,9 @@
       });
     });
 
-    // Drag or connect nodes
+    // Drag or connect nodes (works on mouse + touch via Pointer Events)
     svg.querySelectorAll('.fc-node').forEach((g) => {
-      g.addEventListener('mousedown', (e) => {
+      g.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         const id = g.dataset.id;
 
@@ -1328,30 +1410,35 @@
         const startPt = svgPoint(e);
         const origX = node.x;
         const origY = node.y;
-        let moved = false;
 
         function onMove(ev) {
           const pt = svgPoint(ev);
           const dx = pt.x - startPt.x;
           const dy = pt.y - startPt.y;
-          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
           node.x = Math.max(8, Math.min(720 - FC.NODE_W - 8, Math.round(origX + dx)));
           node.y = Math.max(8, Math.min(560 - FC.NODE_H - 8, Math.round(origY + dy)));
-          document.getElementById('fcSvgHost').innerHTML = FC.renderSvgMarkup(state.fcNodes, state.fcEdges, {
-            selectedId: state.fcSelectedId,
-            connectFrom: state.fcConnectFrom,
-            interactive: true,
-          });
+          const host = document.getElementById('fcSvgHost');
+          if (host) {
+            host.innerHTML = FC.renderSvgMarkup(state.fcNodes, state.fcEdges, {
+              selectedId: state.fcSelectedId,
+              connectFrom: state.fcConnectFrom,
+              interactive: true,
+            });
+            const newSvg = host.querySelector('svg');
+            if (newSvg) newSvg.style.touchAction = 'none';
+          }
         }
 
         function onUp() {
-          window.removeEventListener('mousemove', onMove);
-          window.removeEventListener('mouseup', onUp);
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
           renderDiagramsView();
         }
 
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', onUp);
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
     });
   }
@@ -1457,7 +1544,7 @@
 
         <div class="form-group" style="margin-bottom:14px;">
           <label for="sbTitle" style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">Título de tu algoritmo</label>
-          <input type="text" id="sbTitle" class="input" value="${escapeHtml(state.sandboxTitle)}" placeholder="Ej. Calculadora de promedio, Área del círculo..." style="width:100%; max-width:460px;">
+          <input type="text" id="sbTitle" class="input-field" value="${escapeHtml(state.sandboxTitle)}" placeholder="Ej. Calculadora de promedio, Área del círculo..." style="width:100%; max-width:460px;">
         </div>
 
         <div class="code-workspace">
@@ -1649,13 +1736,16 @@
         <h3 style="font-size:17px;">Algoritmos enviados</h3>
         ${
           state.submissions.length === 0
-            ? `<p style="color:var(--muted);">Aún no has evaluado ningún ejercicio. Ve a Módulos de Práctica para empezar.</p>`
+            ? `<p style="color:var(--muted);">Aún no has evaluado ningún ejercicio. Ve a Módulos de Práctica o al Laboratorio Libre para empezar.</p>`
             : state.submissions
                 .map(
                   (s) => `
               <div class="sub-card">
                 <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                  <strong>${escapeHtml(s.exercise_title)}</strong>
+                  <div>
+                    <strong>${escapeHtml(s.exercise_title)}</strong>
+                    <span style="color:var(--muted); font-size:12px;"> ${escapeHtml(formatDate(s.updated_at))}</span>
+                  </div>
                   <span class="${s.passed ? 'status-pass' : 'status-fail'}">${s.passed ? 'Aprobado ✓' : 'En progreso'} • ${escapeHtml(s.score_text)}</span>
                 </div>
                 <pre class="sub-code">${escapeHtml(s.code)}</pre>
@@ -1664,6 +1754,41 @@
                     ? `<div class="feedback-banner"><strong>Profesor:</strong> ${escapeHtml(s.teacher_feedback)}</div>`
                     : ''
                 }
+                <div class="actions-row" style="margin-top:0;">
+                  <button class="btn sm" data-opensub="${escapeHtml(s.exercise_id)}">${s.module_id === 'sandbox' ? 'Abrir en Laboratorio' : 'Ir al ejercicio'} →</button>
+                </div>
+              </div>
+            `
+                )
+                .join('')
+        }
+      </section>
+
+      <section class="exercise-card">
+        <h3 style="font-size:17px;">Mis diagramas</h3>
+        ${
+          state.diagrams.length === 0
+            ? `<p style="color:var(--muted);">Aún no guardas diagramas. Ve a Diagramas de Flujo para crear uno.</p>`
+            : state.diagrams
+                .map(
+                  (d) => `
+              <div class="sub-card">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <strong>${escapeHtml(d.title)}</strong>
+                    <span style="color:var(--muted); font-size:12px;"> ${escapeHtml(formatDate(d.updated_at))}</span>
+                  </div>
+                  <span class="${d.validation_ok ? 'status-pass' : 'status-fail'}">${d.validation_ok ? 'Válido ✓' : 'Por revisar'}</span>
+                </div>
+                <div style="font-size:13px; color:var(--muted);">${escapeHtml(d.validation_summary || '')}</div>
+                ${
+                  d.teacher_feedback
+                    ? `<div class="feedback-banner"><strong>Profesor:</strong> ${escapeHtml(d.teacher_feedback)}</div>`
+                    : ''
+                }
+                <div class="actions-row" style="margin-top:0;">
+                  <button class="btn sm" data-opendiag="${d.id}">Abrir en el editor →</button>
+                </div>
               </div>
             `
                 )
@@ -1671,6 +1796,63 @@
         }
       </section>
     `;
+
+    main.querySelectorAll('[data-opensub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const exId = btn.dataset.opensub;
+        const sub = state.submissions.find((s) => s.exercise_id === exId);
+        if (!sub) return;
+        if (sub.module_id === 'sandbox') {
+          state.sandboxTitle = (sub.exercise_title || '').replace(/^Libre:\s*/, '') || 'Mi algoritmo libre';
+          state.sandboxCode = sub.code || '';
+          state.sandboxInput = '';
+          state.sandboxOutput = '';
+          state.sandboxError = false;
+          state.sandboxEvalHtml = '';
+          state.view = 'sandbox';
+          render();
+          return;
+        }
+        const mods = getCurriculumWithCustom();
+        for (let mi = 0; mi < mods.length; mi++) {
+          const ei = mods[mi].exercises.findIndex((e) => e.id === exId);
+          if (ei >= 0) {
+            state.moduleIdx = mi;
+            state.exerciseIdx = ei;
+            state.view = 'modules';
+            render();
+            return;
+          }
+        }
+      });
+    });
+
+    main.querySelectorAll('[data-opendiag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = state.diagrams.find((x) => x.id === Number(btn.dataset.opendiag));
+        if (!d) return;
+        state.fcId = d.id;
+        state.fcTitle = d.title;
+        state.fcNodes = parseJsonField(d.nodes_json);
+        state.fcEdges = parseJsonField(d.edges_json);
+        state.fcSelectedId = null;
+        state.fcValidation = null;
+        state.fcGeneratedCode = '';
+        state.fcStatusMsg = '';
+        state.view = 'diagrams';
+        render();
+      });
+    });
+  }
+
+  function parseJsonField(val) {
+    if (Array.isArray(val)) return JSON.parse(JSON.stringify(val));
+    try {
+      const parsed = JSON.parse(val || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
   }
 
   /* ==================== TEACHER DASHBOARD ==================== */
@@ -1685,7 +1867,10 @@
           <h1>Gestión del Curso — ${escapeHtml(state.user.name)}</h1>
           <p class="lead">Supervisa el avance de tus estudiantes, revisa algoritmos y diagramas, deja comentarios y crea nuevos retos.</p>
         </div>
+        <button class="btn sm" id="teacherRefreshBtn">↻ Actualizar datos</button>
       </div>
+
+      ${state.teacherFlash ? `<div class="feedback ${state.teacherFlash.startsWith('Error') ? 'err' : 'ok'}" style="margin-bottom:14px;">${escapeHtml(state.teacherFlash)}</div>` : ''}
 
       <div class="ex-tabs">
         <button class="ex-tab ${state.teacherTab === 'overview' ? 'active' : ''}" data-ttab="overview">Resumen del Grupo</button>
@@ -1697,9 +1882,23 @@
       <div id="teacherPanelBody"></div>
     `;
 
+    document.getElementById('teacherRefreshBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('teacherRefreshBtn');
+      btn.textContent = 'Actualizando...';
+      try {
+        await refreshUserData();
+        state.teacherData = await Store.teacherOverview();
+        state.teacherFlash = 'Datos actualizados desde la base de datos.';
+      } catch (err) {
+        state.teacherFlash = `Error al actualizar: ${err.message}`;
+      }
+      renderTeacherView();
+    });
+
     main.querySelectorAll('[data-ttab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.teacherTab = btn.dataset.ttab;
+        state.teacherFlash = '';
         renderTeacherView();
       });
     });
@@ -1749,20 +1948,37 @@
   }
 
   function renderTeacherSubmissions(body, data) {
+    const names = Array.from(new Set(data.submissions.map((s) => s.student_name).filter(Boolean)));
+    const filtered =
+      state.teacherFilterStudent === 'all'
+        ? data.submissions
+        : data.submissions.filter((s) => s.student_name === state.teacherFilterStudent);
+
     body.innerHTML = `
       <section class="exercise-card">
-        <h3 style="font-size:17px;">Entregas de algoritmos de los estudiantes</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="font-size:17px;">Entregas de algoritmos de los estudiantes (${filtered.length})</h3>
+          <select class="select-field" id="teacherSubFilter" style="width:auto; min-width:190px; padding:6px 10px;">
+            <option value="all" ${state.teacherFilterStudent === 'all' ? 'selected' : ''}>Todos los alumnos</option>
+            ${names
+              .map(
+                (n) =>
+                  `<option value="${escapeHtml(n)}" ${state.teacherFilterStudent === n ? 'selected' : ''}>${escapeHtml(n)}</option>`
+              )
+              .join('')}
+          </select>
+        </div>
         ${
-          data.submissions.length === 0
-            ? `<p style="color:var(--muted);">Todavía no hay entregas registradas.</p>`
-            : data.submissions
+          filtered.length === 0
+            ? `<p style="color:var(--muted);">Todavía no hay entregas registradas para este filtro.</p>`
+            : filtered
                 .map(
                   (s) => `
               <div class="sub-card">
                 <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                   <div>
                     <strong>${escapeHtml(s.student_name)}</strong> — ${escapeHtml(s.exercise_title)}
-                    <span style="color:var(--muted); font-size:12px;"> (${escapeHtml(s.updated_at)})</span>
+                    <span style="color:var(--muted); font-size:12px;"> (${escapeHtml(formatDate(s.updated_at))})</span>
                   </div>
                   <span class="${s.passed ? 'status-pass' : 'status-fail'}">${s.passed ? 'Aprobado ✓' : 'Falló ✗'} • ${escapeHtml(s.score_text)}</span>
                 </div>
@@ -1779,33 +1995,66 @@
       </section>
     `;
 
+    document.getElementById('teacherSubFilter')?.addEventListener('change', (e) => {
+      state.teacherFilterStudent = e.target.value;
+      renderTeacherSubmissions(body, data);
+    });
+
     body.querySelectorAll('[data-savefb-sub]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = Number(btn.dataset.savefbSub);
         const val = document.getElementById(`fb-sub-${id}`).value;
-        await Store.teacherFeedbackSubmission(id, val);
-        state.teacherData = await Store.teacherOverview();
-        btn.textContent = 'Guardado ✓';
-        setTimeout(() => (btn.textContent = 'Guardar comentario'), 1500);
+        btn.disabled = true;
+        try {
+          await Store.teacherFeedbackSubmission(id, val);
+          state.teacherData = await Store.teacherOverview();
+          btn.textContent = 'Guardado ✓';
+        } catch (err) {
+          btn.textContent = 'Error';
+          state.teacherFlash = `Error al guardar comentario: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+          setTimeout(() => (btn.textContent = 'Guardar comentario'), 1500);
+        }
       });
     });
   }
 
   function renderTeacherDiagrams(body, data) {
+    const names = Array.from(new Set(data.diagrams.map((d) => d.student_name).filter(Boolean)));
+    const filtered =
+      state.teacherFilterStudent === 'all'
+        ? data.diagrams
+        : data.diagrams.filter((d) => d.student_name === state.teacherFilterStudent);
+
     body.innerHTML = `
       <section class="exercise-card">
-        <h3 style="font-size:17px;">Diagramas de flujo creados por los estudiantes</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="font-size:17px;">Diagramas de flujo creados por los estudiantes (${filtered.length})</h3>
+          <select class="select-field" id="teacherDiagFilter" style="width:auto; min-width:190px; padding:6px 10px;">
+            <option value="all" ${state.teacherFilterStudent === 'all' ? 'selected' : ''}>Todos los alumnos</option>
+            ${names
+              .map(
+                (n) =>
+                  `<option value="${escapeHtml(n)}" ${state.teacherFilterStudent === n ? 'selected' : ''}>${escapeHtml(n)}</option>`
+              )
+              .join('')}
+          </select>
+        </div>
         ${
-          data.diagrams.length === 0
-            ? `<p style="color:var(--muted);">Todavía no hay diagramas guardados.</p>`
-            : data.diagrams
+          filtered.length === 0
+            ? `<p style="color:var(--muted);">Todavía no hay diagramas guardados para este filtro.</p>`
+            : filtered
                 .map((d) => {
-                  const nodes = JSON.parse(d.nodes_json || '[]');
-                  const edges = JSON.parse(d.edges_json || '[]');
+                  const nodes = parseJsonField(d.nodes_json);
+                  const edges = parseJsonField(d.edges_json);
                   return `
                     <div class="sub-card">
                       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                        <div><strong>${escapeHtml(d.student_name)}</strong> — ${escapeHtml(d.title)}</div>
+                        <div>
+                          <strong>${escapeHtml(d.student_name)}</strong> — ${escapeHtml(d.title)}
+                          <span style="color:var(--muted); font-size:12px;"> (${escapeHtml(formatDate(d.updated_at))})</span>
+                        </div>
                         <span class="${d.validation_ok ? 'status-pass' : 'status-fail'}">
                           ${d.validation_ok ? 'Estructura válida ✓' : 'Con observaciones'}
                         </span>
@@ -1826,14 +2075,27 @@
       </section>
     `;
 
+    document.getElementById('teacherDiagFilter')?.addEventListener('change', (e) => {
+      state.teacherFilterStudent = e.target.value;
+      renderTeacherDiagrams(body, data);
+    });
+
     body.querySelectorAll('[data-savefb-diag]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = Number(btn.dataset.savefbDiag);
         const val = document.getElementById(`fb-diag-${id}`).value;
-        await Store.teacherFeedbackDiagram(id, val);
-        state.teacherData = await Store.teacherOverview();
-        btn.textContent = 'Guardado ✓';
-        setTimeout(() => (btn.textContent = 'Guardar comentario'), 1500);
+        btn.disabled = true;
+        try {
+          await Store.teacherFeedbackDiagram(id, val);
+          state.teacherData = await Store.teacherOverview();
+          btn.textContent = 'Guardado ✓';
+        } catch (err) {
+          btn.textContent = 'Error';
+          state.teacherFlash = `Error al guardar comentario: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+          setTimeout(() => (btn.textContent = 'Guardar comentario'), 1500);
+        }
       });
     });
   }
@@ -1946,29 +2208,40 @@ FIN</textarea>
         return;
       }
 
-      await Store.createExercise({
-        module_id: document.getElementById('ceMod').value,
-        title: document.getElementById('ceTitle').value,
-        prompt: document.getElementById('cePrompt').value,
-        sample_input: tests[0].inputs.join('\n'),
-        starter_code: document.getElementById('ceStarter').value,
-        solution: document.getElementById('ceSolution').value,
-        hint: document.getElementById('ceHint').value,
-        xp: Number(document.getElementById('ceXp').value || 100),
-        tests,
-      });
+      try {
+        await Store.createExercise({
+          module_id: document.getElementById('ceMod').value,
+          title: document.getElementById('ceTitle').value,
+          prompt: document.getElementById('cePrompt').value,
+          sample_input: tests[0].inputs.join('\n'),
+          starter_code: document.getElementById('ceStarter').value,
+          solution: document.getElementById('ceSolution').value,
+          hint: document.getElementById('ceHint').value,
+          xp: Number(document.getElementById('ceXp').value || 100),
+          tests,
+        });
 
-      await refreshUserData();
-      state.teacherData = await Store.teacherOverview();
-      renderTeacherView();
+        await refreshUserData();
+        state.teacherData = await Store.teacherOverview();
+        state.teacherFlash = 'Reto publicado correctamente y ya visible para todos los estudiantes.';
+        renderTeacherView();
+      } catch (err) {
+        document.getElementById('ceFeedback').innerHTML = `<div class="feedback err">Error al publicar reto: ${escapeHtml(err.message)}</div>`;
+      }
     });
 
     body.querySelectorAll('[data-delce]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await Store.deleteExercise(btn.dataset.delce);
-        await refreshUserData();
-        state.teacherData = await Store.teacherOverview();
-        renderTeacherView();
+        try {
+          await Store.deleteExercise(btn.dataset.delce);
+          await refreshUserData();
+          state.teacherData = await Store.teacherOverview();
+          state.teacherFlash = 'Reto eliminado.';
+          renderTeacherView();
+        } catch (err) {
+          state.teacherFlash = `Error al eliminar reto: ${err.message}`;
+          renderTeacherView();
+        }
       });
     });
   }

@@ -1047,10 +1047,23 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.025em; }
   color: var(--text-soft);
 }
 
+.mobile-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 @media (max-width: 960px) {
   .auth-shell, .fc-layout, .kpi-grid { grid-template-columns: 1fr; }
   .code-workspace, .quiz-options { grid-template-columns: 1fr; }
-  .main { padding: 20px 16px 40px; }
+  .grid-2 { grid-template-columns: 1fr !important; }
+  .main { padding: 18px 14px 40px; }
   .topbar { padding: 0 12px; }
   .topbar-nav { display: none; }
+  .mobile-bar { display: flex; }
 }
