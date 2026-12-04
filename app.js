@@ -199,8 +199,9 @@
                 Crea nuevos retos con pruebas, revisa código y diagramas y deja comentarios.
               </div>
             </div>
-            <div style="margin-top:16px;">
-              <a href="presentacion.html" target="_blank" class="btn sm">Ver presentación del curso ↗</a>
+            <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="presentacion.html" target="_blank" class="btn sm">Presentación Parte 1 ↗</a>
+              <a href="presentacion-parte-2.html" target="_blank" class="btn sm">Presentación Parte 2 ↗</a>
             </div>
           </div>
 
@@ -418,7 +419,10 @@
               <span>Mis Entregas</span><span>${state.submissions.length}</span>
             </button>
             <a href="presentacion.html" target="_blank" class="nav-pill" style="text-decoration:none;">
-              <span>Presentación del Curso</span><span>↗</span>
+              <span>Presentación Parte 1</span><span>↗</span>
+            </a>
+            <a href="presentacion-parte-2.html" target="_blank" class="nav-pill" style="text-decoration:none;">
+              <span>Presentación Parte 2</span><span>↗</span>
             </a>
           </div>
 

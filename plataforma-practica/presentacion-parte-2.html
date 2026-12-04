@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programación Parte 2 — De la Lógica al Desarrollo Real</title>
+<style>
+  :root {
+    --bg: #0b1020; --surface: #121933; --border: rgba(148,163,184,0.2);
+    --text: #f1f5f9; --muted: #94a3b8;
+    --accent: #38bdf8; --purple: #a5b4fc; --green: #34d399; --amber: #fbbf24; --pink: #f472b6;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #060913; color: var(--text); font-family: var(--font-sans); overflow: hidden; }
+  .deck-wrapper {
+    width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 18px 24px 66px;
+    background: radial-gradient(ellipse 80% 60% at 15% 10%, rgba(56,189,248,0.12), transparent 60%),
+                radial-gradient(ellipse 70% 60% at 85% 90%, rgba(244,114,182,0.12), transparent 60%), #060913;
+  }
+  .stage {
+    position: relative; width: min(1200px, 100%); aspect-ratio: 16 / 9; max-height: calc(100vh - 92px);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 22px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.65); overflow: hidden;
+  }
+  .slide {
+    position: absolute; inset: 0; padding: 42px 52px; display: flex; flex-direction: column; justify-content: space-between;
+    opacity: 0; pointer-events: none; transform: translateX(30px); transition: opacity .3s ease, transform .3s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); z-index: 2; }
+  .slide::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .slide > * { position: relative; z-index: 1; }
+  .slide-top { display: flex; align-items: center; justify-content: space-between; }
+  .pill {
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.3);
+  }
+  .pill.purple { background: rgba(165,180,252,0.14); color: var(--purple); border-color: rgba(165,180,252,0.3); }
+  .pill.green { background: rgba(52,211,153,0.14); color: var(--green); border-color: rgba(52,211,153,0.3); }
+  .pill.amber { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+  .pill.pink { background: rgba(244,114,182,0.14); color: var(--pink); border-color: rgba(244,114,182,0.3); }
+  .slide-num { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  .slide-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 14px 0; }
+  h1 { font-size: clamp(36px, 4.6vw, 58px); font-weight: 800; line-height: 1.08; background: linear-gradient(135deg, #fff, #38bdf8 55%, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  h2 { font-size: clamp(24px, 3vw, 36px); font-weight: 800; line-height: 1.15; margin-bottom: 6px; }
+  .subtitle { font-size: clamp(14px, 1.5vw, 18px); color: var(--muted); line-height: 1.45; max-width: 960px; }
+  .cover-body { display: flex; flex-direction: column; gap: 20px; }
+  .cover-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .cover-chip { padding: 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; font-weight: 600; color: var(--text); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: stretch; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+  .card h3 { font-size: 18px; font-weight: 700; }
+  .card p { font-size: 14.5px; color: var(--muted); line-height: 1.5; }
+  .code-box {
+    background: #070b18; border: 1px solid rgba(56,189,248,0.22); border-radius: 16px; padding: 18px 20px;
+    font-family: var(--font-mono); font-size: 13.5px; line-height: 1.58; color: #e2e8f0; overflow: auto; white-space: pre;
+  }
+  .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .bullet-list li { font-size: 14.5px; color: #cbd5e1; line-height: 1.45; padding-left: 18px; position: relative; }
+  .bullet-list li::before { content: '▸'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .slide-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+  .controls {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+    background: rgba(18,25,51,0.9); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; backdrop-filter: blur(10px); z-index: 20;
+  }
+  .controls button {
+    background: transparent; border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
+  }
+  .controls button:hover { border-color: var(--accent); color: var(--accent); }
+  .notes-bar {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); max-width: 820px; width: 90%;
+    background: rgba(11,16,32,0.96); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px;
+    font-size: 13px; color: #cbd5e1; display: none; z-index: 25;
+  }
+  .notes-bar.open { display: block; }
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    html, body { height: auto; overflow: visible; background: #0b1020; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .deck-wrapper { display: block; height: auto; width: auto; padding: 0; background: none; }
+    .stage { width: 13.333in; max-height: none; aspect-ratio: auto; border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+    .slide { position: relative; width: 13.333in; height: 7.5in; opacity: 1 !important; transform: none !important; pointer-events: auto; page-break-after: always; break-after: page; }
+    .slide:last-child { page-break-after: auto; }
+    .controls, .notes-bar { display: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="deck-wrapper">
+    <div class="stage">
+            <section class="slide active" data-index="0" data-notes="Bienvenida a la Parte 2 del curso. Aquí damos el salto de algoritmos y pseudocódigo a herramientas reales de la industria.">
+              <div class="slide-top">
+                <span class="pill">Curso de Programación · Parte 2</span>
+                <span class="slide-num">01 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div class="cover-body">
+              <h1>De la Lógica al Desarrollo Real</h1>
+              <p class="subtitle">Estructuras de datos, Python desde 0, Programación Orientada a Objetos y Desarrollo Web con Git y GitHub.</p>
+              <div class="cover-chips"><span class="cover-chip">01 Estructuras &amp; Algoritmos</span><span class="cover-chip">02 Python desde 0</span><span class="cover-chip">03 POO</span><span class="cover-chip">04 Web + Git/GitHub</span></div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="1" data-notes="Explica cómo los 4 bloques se conectan y al final todos arman un proyecto integrador.">
+              <div class="slide-top">
+                <span class="pill purple">Mapa del Curso · Parte 2</span>
+                <span class="slide-num">02 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>4 bloques para convertirte en desarrollador</h2>
+              <p class="subtitle">Cada bloque construye sobre lo que ya dominas: variables, condicionales, ciclos y funciones.</p>
+            </div>
+            <div class="grid-2"><div class="card card-accent">
+                      <h3 style="color:#38bdf8">01 · Estructuras y Algoritmos</h3>
+                      <p>Arreglos, cadenas, matrices 2D, búsqueda, ordenamiento y recursividad.</p>
+                    </div><div class="card card-green">
+                      <h3 style="color:#34d399">02 · Python desde 0</h3>
+                      <p>Traduce tu pseudocódigo a Python real con listas, diccionarios y funciones.</p>
+                    </div><div class="card card-amber">
+                      <h3 style="color:#fbbf24">03 · Orientación a Objetos</h3>
+                      <p>Modela sistemas reales con clases, objetos, herencia y polimorfismo.</p>
+                    </div><div class="card card-pink">
+                      <h3 style="color:#f472b6">04 · Web + Git y GitHub</h3>
+                      <p>Crea páginas interactivas con HTML/CSS/JS y publícalas en GitHub Pages.</p>
+                    </div></div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="2" data-notes="Dibuja en el pizarrón las casillas [0][1][2][3][4] para reforzar que el primer índice es 0.">
+              <div class="slide-top">
+                <span class="pill">Bloque 1 · Estructuras de Datos</span>
+                <span class="slide-num">03 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Arreglos y Listas: múltiples valores en orden</h2>
+              <p class="subtitle">En lugar de crear 30 variables (nota1, nota2...), guardamos toda la colección bajo un solo nombre.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>// Índices siempre empiezan en 0
+notas &lt;- [85, 92, 78, 100, 88]
+
+ESCRIBIR notas[0]   // 85 (primer elemento)
+ESCRIBIR notas[4]   // 88 (último elemento)
+
+suma &lt;- 0
+PARA i &lt;- 0 HASTA 4 HACER
+  suma &lt;- suma + notas[i]
+FINPARA
+ESCRIBIR &quot;Promedio: &quot;, suma / 5</code></pre>
+              <div class="card">
+                <h3 style="color:#38bdf8">Puntos clave</h3>
+                <ul class="bullet-list"><li>Acceso instantáneo por posición (índice 0, 1, 2...).</li><li>Recorrido natural con ciclos PARA o MIENTRAS.</li><li>Operaciones clave: agregar, eliminar, buscar y medir longitud.</li><li>Cuidado común: acceder a un índice fuera de rango provoca error.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="3" data-notes="Muestra cómo validar un correo electrónico o contar vocales recorriendo carácter por carácter.">
+              <div class="slide-top">
+                <span class="pill">Bloque 1 · Estructuras de Datos</span>
+                <span class="slide-num">04 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Cadenas de Texto (Strings)</h2>
+              <p class="subtitle">Una cadena es una secuencia de caracteres que podemos medir, transformar y analizar.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>nombre &lt;- &quot;Ximena Mares&quot;
+
+longitud(nombre)       // 12 caracteres
+mayusculas(nombre)     // &quot;XIMENA MARES&quot;
+minusculas(nombre)     // &quot;ximena mares&quot;
+contiene(nombre, &quot;Mares&quot;) // VERDADERO
+subcadena(nombre, 0, 6)   // &quot;Ximena&quot;</code></pre>
+              <div class="card">
+                <h3 style="color:#38bdf8">Puntos clave</h3>
+                <ul class="bullet-list"><li>Concatenación: unir textos con + o plantillas.</li><li>Limpieza: quitar espacios sobrantes (trim / strip) antes de validar.</li><li>Comparación: normalizar a minúsculas evita errores al validar correos.</li><li>Casos de uso: contraseñas, buscadores, formularios y reportes.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="4" data-notes="Relaciona las matrices con Excel o un tablero de gato (3x3).">
+              <div class="slide-top">
+                <span class="pill">Bloque 1 · Estructuras de Datos</span>
+                <span class="slide-num">05 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Matrices (Tablas 2D): filas y columnas</h2>
+              <p class="subtitle">Una matriz es una lista de listas. Se accede con dos índices: matriz[fila][columna].</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>// Calificaciones: 2 alumnos x 3 materias
+tabla &lt;- [
+  [90, 85, 95],   // Fila 0: Emiliano
+  [88, 94, 91]    // Fila 1: Ximena
+]
+
+ESCRIBIR tabla[1][2]  // 91
+
+PARA f &lt;- 0 HASTA 1 HACER
+  PARA c &lt;- 0 HASTA 2 HACER
+    ESCRIBIR tabla[f][c]
+  FINPARA
+FINPARA</code></pre>
+              <div class="card">
+                <h3 style="color:#38bdf8">Puntos clave</h3>
+                <ul class="bullet-list"><li>Ciclo externo recorre filas; ciclo interno recorre columnas.</li><li>Base de hojas de cálculo, tableros de juegos (ajedrez, gato) e imágenes.</li><li>Cada píxel de una foto es una celda (fila, columna) con color RGB.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="5" data-notes="Haz la dinámica de buscar una palabra en un diccionario abriendo siempre a la mitad (búsqueda binaria).">
+              <div class="slide-top">
+                <span class="pill">Bloque 1 · Algoritmos Clásicos</span>
+                <span class="slide-num">06 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Búsqueda y Ordenamiento</h2>
+              <p class="subtitle">Cómo encuentran datos millones de registros en milisegundos las aplicaciones reales.</p>
+            </div>
+            <div class="grid-2"><div class="card card-accent">
+                      <h3 style="color:#38bdf8">Búsqueda Lineal · O(n)</h3>
+                      <p>Revisa uno por uno desde el inicio. Funciona en cualquier lista, pero es lenta en listas enormes.</p>
+                    </div><div class="card card-green">
+                      <h3 style="color:#34d399">Búsqueda Binaria · O(log n)</h3>
+                      <p>Divide una lista ORDENADA a la mitad cada paso. En 1,000,000 de datos tarda máximo 20 pasos.</p>
+                    </div><div class="card card-amber">
+                      <h3 style="color:#fbbf24">Ordenamiento Burbuja</h3>
+                      <p>Compara pares vecinos e intercambia si están al revés hasta que toda la lista queda ordenada.</p>
+                    </div><div class="card card-purple">
+                      <h3 style="color:#a5b4fc">Ordenamiento Profesional</h3>
+                      <p>Los lenguajes modernos usan Timsort / Quicksort (.sort()) con eficiencia O(n log n).</p>
+                    </div></div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="6" data-notes="Explica la analogía de las muñecas rusas (matrioshkas) o espejos enfrentados.">
+              <div class="slide-top">
+                <span class="pill">Bloque 1 · Algoritmos Clásicos</span>
+                <span class="slide-num">07 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Recursividad: funciones que se llaman a sí mismas</h2>
+              <p class="subtitle">Resolver un problema grande dividiéndolo en una versión más pequeña del mismo problema.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>FUNCION factorial(n)
+  SI n &lt;= 1 ENTONCES
+    RETORNAR 1            // Caso base (detiene el ciclo)
+  FIN_SI
+  RETORNAR n * factorial(n - 1)  // Paso recursivo
+FIN_FUNCION
+
+// factorial(4) = 4 * 3 * 2 * 1 = 24</code></pre>
+              <div class="card">
+                <h3 style="color:#38bdf8">Puntos clave</h3>
+                <ul class="bullet-list"><li>Regla #1: SIEMPRE debe existir un Caso Base que detenga las llamadas.</li><li>Regla #2: Cada llamada recursiva debe acercarse al caso base.</li><li>Sin caso base ocurre desbordamiento de pila (Stack Overflow).</li><li>Ideal para carpetas/archivos, árboles genealógicos, laberintos y fractales.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="7" data-notes="Ejecuta este ejemplo en vivo para que vean lo natural que es el salto desde CodeZero.">
+              <div class="slide-top">
+                <span class="pill green">Bloque 2 · Python desde 0</span>
+                <span class="slide-num">08 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>De Pseudocódigo a Python en 1 minuto</h2>
+              <p class="subtitle">Si ya entiendes pseudocódigo, ya sabes el 80% de Python: su sintaxis es casi español en inglés.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code># Pseudocódigo                 |  Python real
+# ---------------------------- | -------------------------------
+# LEER nombre                  |  nombre = input(&#x27;Tu nombre: &#x27;)
+# LEER edad                    |  edad = int(input(&#x27;Edad: &#x27;))
+# SI edad &gt;= 18 ENTONCES       |  if edad &gt;= 18:
+#   ESCRIBIR &#x27;Mayor&#x27;           |      print(f&#x27;Hola {nombre}, mayor&#x27;)
+# SINO                         |  else:
+#   ESCRIBIR &#x27;Menor&#x27;           |      print(f&#x27;Hola {nombre}, menor&#x27;)
+# FINSI                        |  # La indentación cierra el bloque</code></pre>
+              <div class="card">
+                <h3 style="color:#34d399">Puntos clave</h3>
+                <ul class="bullet-list"><li>Python usa indentación (4 espacios) en lugar de llaves o FINSI.</li><li>input() siempre devuelve texto; usa int() o float() para números.</li><li>print(f&quot;...&quot;) permite insertar variables directo dentro del texto.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="8" data-notes="Conecta los diccionarios de Python con el formato JSON que usan todas las APIs web.">
+              <div class="slide-top">
+                <span class="pill green">Bloque 2 · Python desde 0</span>
+                <span class="slide-num">09 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Listas y Diccionarios en Python</h2>
+              <p class="subtitle">Las dos estructuras más usadas en Python para datos, APIs y ciencia de datos.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code># Lista (ordenada por índice)
+alumnos = [&#x27;Emiliano&#x27;, &#x27;Ximena&#x27;]
+alumnos.append(&#x27;Mateo&#x27;)
+
+# Diccionario (clave -&gt; valor)
+perfil = {
+    &#x27;nombre&#x27;: &#x27;Ximena&#x27;,
+    &#x27;xp&#x27;: 240,
+    &#x27;activo&#x27;: True
+}
+print(perfil[&#x27;nombre&#x27;], &#x27;tiene&#x27;, perfil[&#x27;xp&#x27;], &#x27;XP&#x27;)</code></pre>
+              <div class="card">
+                <h3 style="color:#34d399">Puntos clave</h3>
+                <ul class="bullet-list"><li>Listas [...]: ideales para colecciones ordenadas y recorridos con for.</li><li>Diccionarios {...}: ideales para representar entidades (usuario, producto, JSON).</li><li>Métodos útiles: .append(), .pop(), .get(), len(), sum(), sorted().</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="9" data-notes="Enseña a no temer a los mensajes de error: son pistas que indican la línea exacta a corregir.">
+              <div class="slide-top">
+                <span class="pill green">Bloque 2 · Python desde 0</span>
+                <span class="slide-num">10 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Funciones, Módulos y Manejo de Errores</h2>
+              <p class="subtitle">Escribe código limpio, reutilizable y resistente a entradas inesperadas.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>import math
+
+def area_circulo(radio: float) -&gt; float:
+    return math.pi * (radio ** 2)
+
+try:
+    r = float(input(&#x27;Radio: &#x27;))
+    print(f&#x27;Área: {area_circulo(r):.2f}&#x27;)
+except ValueError:
+    print(&#x27;Por favor ingresa un número válido.&#x27;)</code></pre>
+              <div class="card">
+                <h3 style="color:#34d399">Puntos clave</h3>
+                <ul class="bullet-list"><li>def + return encapsula lógica reutilizable en funciones pequeñas.</li><li>import reutiliza librerías estándar (math, random, datetime, json).</li><li>try / except evita que el programa se cierre por errores del usuario.</li><li>Leer el traceback (última línea del error) te dice el tipo y línea exacta.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="10" data-notes="Usa la analogía de un molde de galletas (clase) y las galletas horneadas (objetos).">
+              <div class="slide-top">
+                <span class="pill amber">Bloque 3 · Orientación a Objetos (POO)</span>
+                <span class="slide-num">11 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Clases y Objetos: modelando el mundo real</h2>
+              <p class="subtitle">Una Clase es el plano o molde; un Objeto es cada instancia creada con sus propios datos.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>class Estudiante:
+    def __init__(self, nombre, xp=0):
+        self.nombre = nombre      # Atributo
+        self.xp = xp              # Atributo
+
+    def completar_reto(self, puntos):   # Método
+        self.xp += puntos
+        print(f&#x27;{self.nombre} ahora tiene {self.xp} XP&#x27;)
+
+e1 = Estudiante(&#x27;Emiliano&#x27;, 70)
+e2 = Estudiante(&#x27;Ximena&#x27;, 120)
+e2.completar_reto(50)  # Ximena ahora tiene 170 XP</code></pre>
+              <div class="card">
+                <h3 style="color:#fbbf24">Puntos clave</h3>
+                <ul class="bullet-list"><li>Atributos: qué TIENE el objeto (nombre, correo, xp).</li><li>Métodos: qué SABE HACER el objeto (completar_reto, enviar_tarea).</li><li>__init__ es el constructor que inicializa cada nuevo objeto.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="11" data-notes="Conecta Herencia con CodeZero: Usuario -&gt; Estudiante y Profesor comparten nombre y correo.">
+              <div class="slide-top">
+                <span class="pill amber">Bloque 3 · Orientación a Objetos (POO)</span>
+                <span class="slide-num">12 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Los 4 Pilares de la POO</h2>
+              <p class="subtitle">Principios que permiten construir software grande sin que se vuelva un caos.</p>
+            </div>
+            <div class="grid-2"><div class="card card-accent">
+                      <h3 style="color:#38bdf8">1. Abstracción</h3>
+                      <p>Mostrar solo lo esencial y ocultar la complejidad interna (como usar un volante sin ver el motor).</p>
+                    </div><div class="card card-green">
+                      <h3 style="color:#34d399">2. Encapsulamiento</h3>
+                      <p>Proteger los datos internos del objeto y modificarlos solo mediante métodos seguros.</p>
+                    </div><div class="card card-amber">
+                      <h3 style="color:#fbbf24">3. Herencia</h3>
+                      <p>Una clase hija reutiliza y extiende una clase padre: class Profesor(Usuario).</p>
+                    </div><div class="card card-pink">
+                      <h3 style="color:#f472b6">4. Polimorfismo</h3>
+                      <p>Objetos distintos responden al mismo método a su manera: perro.hablar() vs gato.hablar().</p>
+                    </div></div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="12" data-notes="Usa la analogía de una casa: HTML son los muros, CSS la pintura/muebles y JS la electricidad.">
+              <div class="slide-top">
+                <span class="pill pink">Bloque 4 · Desarrollo Web</span>
+                <span class="slide-num">13 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>El Trío de la Web: HTML, CSS y JavaScript</h2>
+              <p class="subtitle">Todo sitio y aplicación web moderna se construye combinando estas tres tecnologías.</p>
+            </div>
+            <div class="grid-2"><div class="card card-amber">
+                      <h3 style="color:#fbbf24">HTML · Estructura</h3>
+                      <p>El esqueleto de la página: títulos &lt;h1&gt;, párrafos &lt;p&gt;, botones &lt;button&gt;, formularios e imágenes.</p>
+                    </div><div class="card card-accent">
+                      <h3 style="color:#38bdf8">CSS · Diseño Visual</h3>
+                      <p>La presentación: colores, tipografías, espacios, Flexbox/Grid, modo oscuro y diseño adaptable.</p>
+                    </div><div class="card card-green">
+                      <h3 style="color:#34d399">JavaScript · Lógica</h3>
+                      <p>El cerebro en el navegador: responde a clics, valida datos, actualiza el DOM y llama APIs.</p>
+                    </div><div class="card card-purple">
+                      <h3 style="color:#a5b4fc">Base de Datos / API</h3>
+                      <p>Guarda la información en la nube (como Supabase/PostgreSQL) para compartirla entre usuarios.</p>
+                    </div></div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="13" data-notes="Menciona que CodeZero mismo está hecho exactamente con HTML, CSS, JavaScript y Supabase.">
+              <div class="slide-top">
+                <span class="pill pink">Bloque 4 · Desarrollo Web</span>
+                <span class="slide-num">14 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Tu Primera App Interactiva en el Navegador</h2>
+              <p class="subtitle">Con menos de 15 líneas conectas un botón HTML con lógica real en JavaScript.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>&lt;!-- index.html --&gt;
+&lt;h2 id=&quot;contador&quot;&gt;Clics: 0&lt;/h2&gt;
+&lt;button id=&quot;btn&quot;&gt;Sumar +1&lt;/button&gt;
+
+&lt;script&gt;
+  let total = 0;
+  const btn = document.getElementById(&#x27;btn&#x27;);
+  const txt = document.getElementById(&#x27;contador&#x27;);
+  btn.addEventListener(&#x27;click&#x27;, () =&gt; {
+    total++;
+    txt.textContent = `Clics: ${total}`;
+  });
+&lt;/script&gt;</code></pre>
+              <div class="card">
+                <h3 style="color:#f472b6">Puntos clave</h3>
+                <ul class="bullet-list"><li>DOM (Document Object Model): permite a JS leer y cambiar cualquier elemento HTML.</li><li>Eventos: click, input, submit y keydown hacen viva la interfaz.</li><li>Puedes abrir cualquier archivo .html directo en Chrome o publicarlo gratis.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="14" data-notes="Muestra el repositorio real del curso (curso-programacion-desde-0) como ejemplo vivo.">
+              <div class="slide-top">
+                <span class="pill pink">Bloque 4 · Git y GitHub</span>
+                <span class="slide-num">15 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Git y GitHub en 5 Comandos Esenciales</h2>
+              <p class="subtitle">Controla versiones de tu código, colabora en equipo y publica tu portafolio en internet.</p>
+            </div>
+            <div class="split">
+              <pre class="code-box"><code>git init                        # 1. Crea repositorio local
+git status                      # 2. Revisa archivos modificados
+git add .                       # 3. Prepara cambios para guardar
+git commit -m &quot;Primera versión&quot; # 4. Guarda punto en el historial
+git push origin main            # 5. Sube tu código a GitHub</code></pre>
+              <div class="card">
+                <h3 style="color:#f472b6">Puntos clave</h3>
+                <ul class="bullet-list"><li>Git = máquina del tiempo local para nunca perder avances.</li><li>GitHub = nube para compartir código, trabajar en ramas y Pull Requests.</li><li>GitHub Pages = hosting gratuito HTTPS directo desde tu repositorio.</li></ul>
+              </div>
+            </div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            
+            <section class="slide" data-index="15" data-notes="Cierra motivando al grupo a elegir uno de los 3 retos y subir su avance a GitHub.">
+              <div class="slide-top">
+                <span class="pill green">Cierre y Proyecto Integrador</span>
+                <span class="slide-num">16 / 16</span>
+              </div>
+              <div class="slide-main">
+            <div>
+              <h2>Elige tu Proyecto Final y Sigue Practicando</h2>
+              <p class="subtitle">La mejor forma de consolidar lo aprendido es construir algo real y publicarlo en tu GitHub.</p>
+            </div>
+            <div class="grid-2"><div class="card card-green">
+                      <h3 style="color:#34d399">Reto A · Gestor de Tareas en Python</h3>
+                      <p>Usa listas, diccionarios, funciones y POO para agregar, completar y guardar pendientes.</p>
+                    </div><div class="card card-pink">
+                      <h3 style="color:#f472b6">Reto B · Mini Trivia Web</h3>
+                      <p>HTML + CSS + JS con puntaje, temporizador y despliegue gratis en GitHub Pages.</p>
+                    </div><div class="card card-amber">
+                      <h3 style="color:#fbbf24">Reto C · Sistema Escolar con POO</h3>
+                      <p>Clases Estudiante, Materia y Grupo con cálculo de promedios y reportes.</p>
+                    </div><div class="card card-accent">
+                      <h3 style="color:#38bdf8">Practica hoy en CodeZero</h3>
+                      <p>Resuelve retos, diseña diagramas y evalúa tus algoritmos propios en Laboratorio Libre.</p>
+                    </div></div>
+            </div>
+              <div class="slide-foot">
+                <span>CodeZero · Programación Parte 2</span>
+                <span>De la Lógica al Desarrollo Real</span>
+              </div>
+            </section>
+            </div>
+  </div>
+  <div class="notes-bar" id="notesBar"></div>
+  <div class="controls">
+    <button id="prevBtn">← Anterior</button>
+    <span id="counter" style="font-family:var(--font-mono);font-size:13px;color:var(--muted);">01 / 16</span>
+    <button id="nextBtn">Siguiente →</button>
+    <button id="notesBtn">Notas (N)</button>
+    <button id="fsBtn">Pantalla completa (F)</button>
+  </div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const counter = document.getElementById('counter');
+  const notesBar = document.getElementById('notesBar');
+  let idx = 0;
+  function show(n) {
+    idx = (n + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    notesBar.textContent = 'Notas del instructor: ' + (slides[idx].dataset.notes || '');
+  }
+  document.getElementById('prevBtn').onclick = () => show(idx - 1);
+  document.getElementById('nextBtn').onclick = () => show(idx + 1);
+  document.getElementById('notesBtn').onclick = () => notesBar.classList.toggle('open');
+  document.getElementById('fsBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(idx + 1);
+    else if (e.key === 'ArrowLeft') show(idx - 1);
+    else if (e.key.toLowerCase() === 'n') notesBar.classList.toggle('open');
+    else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  show(0);
+</script>
+</body>
+</html>
