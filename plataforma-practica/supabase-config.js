@@ -4,6 +4,6 @@
  * como base de datos compartida para todos los alumnos y el profesor.
  */
 window.CODEZERO_SUPABASE = {
-  url: '',
-  anonKey: '',
+  url: 'https://jbsxednlalubrfbnxrsn.supabase.co',
+  anonKey: 'sb_publishable_yXiR8iWmWIzHR5SXVYqr9g_1Le2JEMN',
 };
