@@ -40,10 +40,12 @@
     fcStatusMsg: '',
 
     // Sandbox
+    sandboxTitle: 'Mi algoritmo libre',
     sandboxCode: window.SANDBOX_TEMPLATES[0].code,
     sandboxInput: window.SANDBOX_TEMPLATES[0].input,
     sandboxOutput: '',
     sandboxError: false,
+    sandboxEvalHtml: '',
 
     lightTheme: false,
     menuOpen: false,
@@ -92,6 +94,11 @@
           done++;
           xp += sub.xp_awarded || ex.xp || 50;
         }
+      }
+    }
+    for (const s of state.submissions) {
+      if (s.module_id === 'sandbox' && s.passed) {
+        xp += s.xp_awarded || 40;
       }
     }
     return { total, done, xp };
@@ -854,32 +861,40 @@
     });
 
     document.getElementById('testBtn').addEventListener('click', async () => {
+      const tests = Array.isArray(ex.tests) ? ex.tests : [];
       let passedCount = 0;
-      const rows = ex.tests.map((t) => {
-        try {
-          const res = window.PseudocodeEngine.run(editor.value, t.inputs);
-          const got = res.output.map((s) => s.trim());
-          const exp = t.expected.map((s) => s.trim());
-          const pass = got.length === exp.length && got.every((v, i) => v === exp[i]);
-          if (pass) passedCount++;
-          return { name: t.name, inputs: t.inputs.join(', '), expected: exp.join('\n'), actual: got.join('\n') || '(vacío)', pass };
-        } catch (err) {
-          return { name: t.name, inputs: t.inputs.join(', '), expected: t.expected.join('\n'), actual: 'Error: ' + err.message, pass: false };
-        }
-      });
+      let rows = [];
+      let allPass = false;
 
-      const allPass = passedCount === ex.tests.length;
-      await Store.saveSubmission({
-        exercise_id: ex.id,
-        module_id: mod.id,
-        exercise_title: ex.title,
-        code: editor.value,
-        passed: allPass,
-        score_text: `${passedCount}/${ex.tests.length} pruebas aprobadas`,
-        xp_awarded: ex.xp,
-      });
-      await refreshUserData();
+      if (tests.length > 0) {
+        rows = tests.map((t) => {
+          try {
+            const res = window.PseudocodeEngine.run(editor.value, t.inputs || []);
+            const got = res.output.map((s) => s.trim());
+            const exp = (t.expected || []).map((s) => s.trim());
+            const pass = got.length === exp.length && got.every((v, i) => v === exp[i]);
+            if (pass) passedCount++;
+            return { name: t.name, inputs: (t.inputs || []).join(', '), expected: exp.join('\n'), actual: got.join('\n') || '(vacío)', pass };
+          } catch (err) {
+            return { name: t.name, inputs: (t.inputs || []).join(', '), expected: (t.expected || []).join('\n'), actual: 'Error: ' + err.message, pass: false };
+          }
+        });
+        allPass = passedCount === tests.length;
+      } else {
+        const inputs = inputEl.value.trim() === '' ? [] : inputEl.value.replace(/\r\n/g, '\n').split('\n');
+        const diag = evaluateFreeAlgorithm(editor.value, inputs);
+        passedCount = diag.passedCount;
+        allPass = diag.allPass;
+        rows = diag.checks.map((c) => ({
+          name: c.name,
+          inputs: inputs.join(', ') || '—',
+          expected: 'Cumplir criterio',
+          actual: c.detail,
+          pass: c.pass,
+        }));
+      }
 
+      const totalTests = tests.length > 0 ? tests.length : rows.length;
       testsResult.innerHTML = `
         <table class="tests-table">
           <thead><tr><th>Prueba</th><th>Entrada</th><th>Esperado</th><th>Tu salida</th><th>Estado</th></tr></thead>
@@ -900,9 +915,31 @@
         </table>
       `;
 
-      fb.innerHTML = allPass
-        ? `<div class="feedback ok">¡Algoritmo correcto! ${passedCount}/${ex.tests.length} pruebas aprobadas y entrega guardada (+${ex.xp} XP).</div>`
-        : `<div class="feedback err">Aprobaron ${passedCount}/${ex.tests.length} pruebas. Revisa la tabla y ajusta tu algoritmo.</div>`;
+      let saveErr = '';
+      try {
+        await Store.saveSubmission({
+          exercise_id: ex.id,
+          module_id: mod.id,
+          exercise_title: ex.title,
+          code: editor.value,
+          passed: allPass,
+          score_text: `${passedCount}/${totalTests} pruebas aprobadas`,
+          xp_awarded: ex.xp,
+        });
+        await refreshUserData();
+        const topXp = document.querySelector('.topbar-xp');
+        if (topXp) topXp.textContent = `${computeStats().xp} XP`;
+      } catch (err) {
+        saveErr = err.message || 'No se pudo guardar en la base de datos.';
+      }
+
+      if (saveErr) {
+        fb.innerHTML = `<div class="feedback err">Evaluación lista (${passedCount}/${totalTests}), pero hubo un problema al guardar: ${escapeHtml(saveErr)}</div>`;
+      } else {
+        fb.innerHTML = allPass
+          ? `<div class="feedback ok">¡Algoritmo correcto! ${passedCount}/${totalTests} pruebas aprobadas y entrega guardada (+${ex.xp} XP).</div>`
+          : `<div class="feedback err">Aprobaron ${passedCount}/${totalTests} pruebas. Revisa la tabla y ajusta tu algoritmo.</div>`;
+      }
     });
 
     document.getElementById('hintBtn')?.addEventListener('click', () => {
@@ -1288,6 +1325,84 @@
     });
   }
 
+  /* ==================== FREE ALGORITHM EVALUATOR ==================== */
+  function evaluateFreeAlgorithm(code, inputs) {
+    const clean = (code || '').trim();
+    const upper = clean.toUpperCase();
+    const lines = clean
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\/\/.*$/, '').trim())
+      .filter(Boolean);
+
+    const hasStartEnd =
+      (/\bINICIO\b/.test(upper) && /\bFIN\b/.test(upper)) ||
+      (/\bALGORITMO\b/.test(upper) && /\bFIN\s*ALGORITMO\b|\bFINALGORITMO\b/.test(upper)) ||
+      (/\bPROCESO\b/.test(upper) && /\bFIN\s*PROCESO\b|\bFINPROCESO\b/.test(upper));
+
+    const hasLogic =
+      /\b(LEER|DEFINIR|SI|PARA|MIENTRAS|FUNCION)\b/.test(upper) ||
+      lines.some((l) => /<-|=/.test(l));
+
+    let runOk = false;
+    let runDetail = '';
+    let outputLines = [];
+    if (!clean) {
+      runDetail = 'El editor está vacío.';
+    } else {
+      try {
+        const res = window.PseudocodeEngine.run(clean, inputs);
+        runOk = true;
+        outputLines = res.output || [];
+        runDetail = `Ejecutado correctamente en ${res.steps || 1} pasos sin errores.`;
+      } catch (err) {
+        runOk = false;
+        runDetail = 'Error: ' + err.message;
+      }
+    }
+
+    const hasOutput = runOk && outputLines.length > 0;
+    const checks = [
+      {
+        name: 'Estructura INICIO / FIN',
+        pass: hasStartEnd,
+        detail: hasStartEnd
+          ? 'Contiene bloque de inicio y fin bien delimitado.'
+          : 'Agrega INICIO al comienzo y FIN al terminar tu algoritmo.',
+      },
+      {
+        name: 'Instrucciones y lógica',
+        pass: hasLogic && lines.length >= 3,
+        detail:
+          hasLogic && lines.length >= 3
+            ? `Contiene ${lines.length} líneas con variables, entradas o estructuras de control.`
+            : 'Agrega al menos una variable, lectura (LEER) o estructura (SI/PARA/MIENTRAS).',
+      },
+      {
+        name: 'Sintaxis y ejecución sin errores',
+        pass: runOk,
+        detail: runDetail,
+      },
+      {
+        name: 'Salida visible en consola',
+        pass: hasOutput,
+        detail: hasOutput
+          ? `Imprimió ${outputLines.length} línea(s): ${outputLines.slice(0, 2).join(' | ')}`
+          : 'Usa ESCRIBIR para mostrar el resultado de tu algoritmo.',
+      },
+    ];
+
+    const passedCount = checks.filter((c) => c.pass).length;
+    return {
+      checks,
+      passedCount,
+      total: checks.length,
+      allPass: passedCount === checks.length,
+      outputLines,
+      runOk,
+      runDetail,
+    };
+  }
+
   /* ==================== SANDBOX VIEW ==================== */
   function renderSandboxView() {
     const main = document.getElementById('mainContent');
@@ -1295,14 +1410,19 @@
       <div class="module-header">
         <div>
           <span class="module-pill">Laboratorio Libre</span>
-          <h1>Sandbox de Pseudocódigo</h1>
-          <p class="lead">Experimenta libremente con algoritmos en español o carga una plantilla para probar en clase.</p>
+          <h1>Crea y Evalúa tus Propios Algoritmos</h1>
+          <p class="lead">Escribe tu propio algoritmo en pseudocódigo, ejecútalo, evalúa su estructura y guárdalo para que el profesor lo revise.</p>
         </div>
       </div>
 
       <section class="exercise-card">
         <div class="template-chips">
           ${window.SANDBOX_TEMPLATES.map((t, i) => `<button class="btn sm" data-tpl="${i}">${escapeHtml(t.name)}</button>`).join('')}
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="sbTitle" style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">Título de tu algoritmo</label>
+          <input type="text" id="sbTitle" class="input" value="${escapeHtml(state.sandboxTitle)}" placeholder="Ej. Calculadora de promedio, Área del círculo..." style="width:100%; max-width:460px;">
         </div>
 
         <div class="code-workspace">
@@ -1318,33 +1438,40 @@
             <div class="io-box" style="flex:1;">
               <div class="io-label">Consola</div>
               <div class="console-out ${state.sandboxError ? 'error' : ''}" id="sbConsole">${escapeHtml(
-      state.sandboxOutput || 'Presiona "Ejecutar algoritmo" para ver el resultado...'
+      state.sandboxOutput || 'Presiona "Ejecutar" o "Evaluar y guardar algoritmo"...'
     )}</div>
             </div>
           </div>
         </div>
 
         <div class="actions-row">
-          <button class="btn primary" id="sbRunBtn">▶ Ejecutar algoritmo</button>
+          <button class="btn" id="sbRunBtn">▶ Ejecutar algoritmo</button>
+          <button class="btn primary" id="sbEvalBtn">✓ Evaluar y guardar algoritmo</button>
           <button class="btn" id="sbClearBtn">Limpiar consola</button>
         </div>
+        <div id="sbEvalResult">${state.sandboxEvalHtml || ''}</div>
       </section>
     `;
 
+    const titleEl = document.getElementById('sbTitle');
     const ed = document.getElementById('sbEditor');
     const inp = document.getElementById('sbInput');
     const out = document.getElementById('sbConsole');
+    const evalBox = document.getElementById('sbEvalResult');
     attachTabSupport(ed);
+    titleEl.addEventListener('input', () => (state.sandboxTitle = titleEl.value));
     ed.addEventListener('input', () => (state.sandboxCode = ed.value));
     inp.addEventListener('input', () => (state.sandboxInput = inp.value));
 
     main.querySelectorAll('[data-tpl]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tpl = window.SANDBOX_TEMPLATES[Number(btn.dataset.tpl)];
+        state.sandboxTitle = tpl.name;
         state.sandboxCode = tpl.code;
         state.sandboxInput = tpl.input;
         state.sandboxOutput = '';
         state.sandboxError = false;
+        state.sandboxEvalHtml = '';
         renderSandboxView();
       });
     });
@@ -1363,11 +1490,83 @@
       out.textContent = state.sandboxOutput;
     });
 
+    document.getElementById('sbEvalBtn').addEventListener('click', async () => {
+      const title = (titleEl.value || '').trim() || 'Mi algoritmo libre';
+      const inputs = inp.value.trim() === '' ? [] : inp.value.replace(/\r\n/g, '\n').split('\n');
+      const diag = evaluateFreeAlgorithm(ed.value, inputs);
+
+      state.sandboxError = !diag.runOk;
+      state.sandboxOutput = diag.runOk
+        ? diag.outputLines.length
+          ? diag.outputLines.join('\n')
+          : '(El programa terminó sin imprimir nada)'
+        : diag.runDetail;
+      out.classList.toggle('error', state.sandboxError);
+      out.textContent = state.sandboxOutput;
+
+      const slug =
+        title
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 32) || 'algoritmo';
+
+      let saveMsg = '';
+      try {
+        await Store.saveSubmission({
+          exercise_id: `libre-${slug}`,
+          module_id: 'sandbox',
+          exercise_title: `Libre: ${title}`,
+          code: ed.value,
+          passed: diag.allPass,
+          score_text: `${diag.passedCount}/${diag.total} criterios aprobados`,
+          xp_awarded: diag.allPass ? 40 : 0,
+        });
+        await refreshUserData();
+        const topXp = document.querySelector('.topbar-xp');
+        if (topXp) topXp.textContent = `${computeStats().xp} XP`;
+        saveMsg = ' Guardado en tu historial y visible para el profesor.';
+      } catch (err) {
+        saveMsg = ` (No se pudo guardar: ${err.message})`;
+      }
+
+      const html = `
+        <div class="feedback ${diag.allPass ? 'ok' : 'err'}" style="margin-top:14px;">
+          ${
+            diag.allPass
+              ? `¡Algoritmo válido! ${diag.passedCount}/${diag.total} criterios aprobados (+40 XP).${escapeHtml(saveMsg)}`
+              : `Aprobó ${diag.passedCount}/${diag.total} criterios. Revisa las observaciones abajo.${escapeHtml(saveMsg)}`
+          }
+        </div>
+        <table class="tests-table" style="margin-top:10px;">
+          <thead><tr><th>Criterio de evaluación</th><th>Resultado</th><th>Detalle</th></tr></thead>
+          <tbody>
+            ${diag.checks
+              .map(
+                (c) => `
+              <tr>
+                <td>${escapeHtml(c.name)}</td>
+                <td class="${c.pass ? 'status-pass' : 'status-fail'}">${c.pass ? 'Correcto ✓' : 'Revisar ✗'}</td>
+                <td>${escapeHtml(c.detail)}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      `;
+      state.sandboxEvalHtml = html;
+      evalBox.innerHTML = html;
+    });
+
     document.getElementById('sbClearBtn').addEventListener('click', () => {
       state.sandboxOutput = '';
       state.sandboxError = false;
+      state.sandboxEvalHtml = '';
       out.classList.remove('error');
       out.textContent = '';
+      evalBox.innerHTML = '';
     });
   }
 
