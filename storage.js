@@ -7,8 +7,8 @@
 (function (global) {
   'use strict';
 
-  const TOKEN_KEY = 'codezero_auth_token_v2';
-  const LOCAL_DB_KEY = 'codezero_static_db_v2';
+  const TOKEN_KEY = 'codezero_auth_token_v3';
+  const LOCAL_DB_KEY = 'codezero_static_db_v3';
 
   let mode = 'checking'; // 'api' | 'local'
 
@@ -24,7 +24,7 @@
       nextId: 10,
       users: [
         { id: 1, name: 'Prof. Jorge Mares', email: 'profesor@codezero.edu', password: 'profe123', role: 'teacher', created_at: ts },
-        { id: 2, name: 'Ana López', email: 'ana@codezero.edu', password: 'alumno123', role: 'student', created_at: ts },
+        { id: 2, name: 'Emiliano', email: 'emiliano@codezero.edu', password: 'alumno123', role: 'student', created_at: ts },
       ],
       sessions: {},
       submissions: [
@@ -38,7 +38,7 @@
           passed: 1,
           score_text: '2/2 pruebas aprobadas',
           xp_awarded: 70,
-          teacher_feedback: '¡Muy bien estructurado, Ana!',
+          teacher_feedback: '¡Muy bien estructurado, Emiliano!',
           updated_at: ts,
         },
       ],

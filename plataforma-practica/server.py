@@ -110,11 +110,11 @@ def init_db():
         )
         cur_stu = db.execute(
             "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
-            ("Ana López", "ana@codezero.edu", generate_password_hash("alumno123"), "student", ts),
+            ("Emiliano", "emiliano@codezero.edu", generate_password_hash("alumno123"), "student", ts),
         )
-        ana_id = cur_stu.lastrowid
+        emiliano_id = cur_stu.lastrowid
 
-        # Seed one completed exercise and one valid flowchart for Ana so Teacher dashboard has live examples
+        # Seed one completed exercise and one valid flowchart for Emiliano so Teacher dashboard has live examples
         db.execute(
             """
             INSERT INTO submissions
@@ -122,7 +122,7 @@ def init_db():
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                ana_id,
+                emiliano_id,
                 "m2-e1",
                 "mod-2",
                 "Saludo personalizado",
@@ -130,7 +130,7 @@ def init_db():
                 1,
                 "2/2 pruebas aprobadas",
                 70,
-                "¡Muy bien estructurado, Ana!",
+                "¡Muy bien estructurado, Emiliano!",
                 ts,
             ),
         )
@@ -158,7 +158,7 @@ def init_db():
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                ana_id,
+                emiliano_id,
                 "Verificar mayoría de edad",
                 json.dumps(sample_nodes),
                 json.dumps(sample_edges),

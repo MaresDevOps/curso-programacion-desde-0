@@ -241,11 +241,11 @@
             <div class="demo-box">
               <small>Acceso rápido de demostración (1 clic):</small>
               <div class="role-grid">
-                <button class="btn sm" id="demoStudent" style="justify-content:center;">Estudiante (Ana)</button>
+                <button class="btn sm" id="demoStudent" style="justify-content:center;">Estudiante (Emiliano)</button>
                 <button class="btn sm" id="demoTeacher" style="justify-content:center;">Profesor (Jorge)</button>
               </div>
               <small style="opacity:0.8;">
-                Estudiante: <code>ana@codezero.edu</code> / <code>alumno123</code><br>
+                Estudiante: <code>emiliano@codezero.edu</code> / <code>alumno123</code><br>
                 Profesor: <code>profesor@codezero.edu</code> / <code>profe123</code>
               </small>
             </div>
@@ -293,7 +293,7 @@
 
     document.getElementById('demoStudent').addEventListener('click', async () => {
       try {
-        await Store.login({ email: 'ana@codezero.edu', password: 'alumno123' });
+        await Store.login({ email: 'emiliano@codezero.edu', password: 'alumno123' });
         await hydrateSession();
       } catch (err) {
         state.authError = err.message;
